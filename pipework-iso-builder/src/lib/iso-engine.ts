@@ -1,4 +1,4 @@
-import type { AnnFont, Cell, DirKey, DrawTable, IsoState, Layout, Meas, Seg } from "./iso-types";
+import type { AnnFont, Cell, ComponentCategory, DirKey, DrawTable, Fitting, IsoState, Layout, Meas, Seg } from "./iso-types";
 
 export const ANN_FONTS: Record<AnnFont, { label: string; stack: string }> = {
   sans: { label: "IBM Plex Sans", stack: "'IBM Plex Sans', Arial, Helvetica, sans-serif" },
@@ -24,6 +24,12 @@ export const DIR_KEYS = Object.keys(DIRS) as DirKey[];
 const ALIAS: Record<string, DirKey> = { u: "up", d: "down", l: "left", r: "right", b: "back", f: "forward", fwd: "forward" };
 export const SIZES = [25, 40, 50, 65, 80, 100, 150, 200];
 export const SUP = ["", "Anchor", "Slider 0-5mm", "Slider 5-10mm", "Connection", "End flange", "Steam supply flow meter"];
+export const COMPONENT_CATALOG: Record<ComponentCategory, string[]> = {
+  fitting: ["Tee", "Flange WN", "Flange SO", "Cap", "Elbow 90°", "Elbow 45°", "Reducer concentric", "Reducer eccentric"],
+  valve: ["Gate", "Globe", "Ball", "Check", "Butterfly", "Plug", "Needle", "Diaphragm", "3-Way", "Y-Strainer", "Control", "Relief"],
+  support: ["Anchor", "Guide", "Rest shoe", "Hanger", "Spring support"],
+  equipment: ["Steam trap", "Flow meter", "Strainer", "Pump", "Heat exchanger"],
+};
 export const LET: Record<number, string> = { 100: "A", 80: "B", 65: "C" };
 export const GAP_ROWS: [number, string, string][] = [
   [0, "Anchor", "Anchor"],
@@ -47,7 +53,7 @@ export function gapCode(s: Seg): string {
 }
 
 export function emptyState(): IsoState {
-  return { title: "", sel: 0, segs: [], tb: { no: "", rev: "", by: "", date: "" }, tbl: [], tt: "", tabs: [], meas: [], ann: [], lm: "seg", pn: false, pl: true };
+  return { title: "", sel: 0, segs: [], fittings: [], tb: { no: "", rev: "", by: "", date: "" }, tbl: [], tt: "", tabs: [], meas: [], ann: [], lm: "seg", pn: false, pl: true };
 }
 
 export function fixLive(st: IsoState) {
@@ -70,6 +76,17 @@ export function hydrate(raw: Partial<IsoState>): IsoState {
   st.tabs = Array.isArray(st.tabs) ? st.tabs : [];
   st.meas = Array.isArray(st.meas) ? st.meas : [];
   st.ann = Array.isArray(st.ann) ? st.ann : [];
+  st.fittings = (Array.isArray(st.fittings) ? st.fittings : [])
+    .map((f) => {
+      if (!f || !Number.isInteger(f.node) || f.node < 0 || f.node > st.segs.length) return null;
+      const old = f as Fitting & { type: string; category?: ComponentCategory };
+      const legacy = old.type === "flange" || old.type === "valve";
+      const category = old.category || (old.type === "valve" ? "valve" : "fitting");
+      const type = old.type === "flange" ? "Flange WN" : old.type === "valve" ? "Gate" : old.type;
+      if (!["fitting", "valve", "support", "equipment"].includes(category) || !type) return null;
+      return { ...old, category, type, dn: +old.dn || 100, ...(legacy && old.type === "valve" ? { end: "flanged" as const } : {}) };
+    })
+    .filter((f): f is Fitting => f !== null);
   fixLive(st);
   if (st.tbl.length) {
     st.tabs.push({ t: st.tt || "Design criteria", x: 620, y: 60, cw: 110, rows: st.tbl.map((r) => [r.k, r.v]) });
@@ -107,6 +124,7 @@ export function fromProjectJson(text: string): IsoState {
     title: p.title || "",
     sel: 0,
     segs: p.segs,
+    fittings: Array.isArray(p.fittings) ? p.fittings : [],
     tb: p.tb || { no: "", rev: "", by: "", date: "" },
     tbl: Array.isArray(p.tbl) ? p.tbl : [],
     tt: "",
@@ -139,10 +157,72 @@ export function activePoint(st: IsoState): number {
 
 export interface ParseResult {
   segs: Seg[];
+  fitting?: Fitting;
   error: string | null;
 }
 
 export function parseCommand(st: IsoState, t: string, defaultSupport = ""): ParseResult {
+  const componentCommand = t.trim().match(/^add\s+(.+)$/i);
+  if (componentCommand) {
+    const normalize = (s: string) => s.toLowerCase()
+      .replace(/°/g, "")
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+    const name = normalize(componentCommand[1]);
+    const aliases: Record<string, [ComponentCategory, string]> = {
+      tee: ["fitting", "Tee"],
+      flange: ["fitting", "Flange WN"],
+      "flange wn": ["fitting", "Flange WN"],
+      "flange so": ["fitting", "Flange SO"],
+      cap: ["fitting", "Cap"],
+      "elbow 90": ["fitting", "Elbow 90°"],
+      "elbow 45": ["fitting", "Elbow 45°"],
+      "reducer concentric": ["fitting", "Reducer concentric"],
+      "reducer eccentric": ["fitting", "Reducer eccentric"],
+      valve: ["valve", "Gate"],
+      gate: ["valve", "Gate"],
+      globe: ["valve", "Globe"],
+      ball: ["valve", "Ball"],
+      check: ["valve", "Check"],
+      butterfly: ["valve", "Butterfly"],
+      plug: ["valve", "Plug"],
+      needle: ["valve", "Needle"],
+      diaphragm: ["valve", "Diaphragm"],
+      "3 way": ["valve", "3-Way"],
+      "y strainer": ["valve", "Y-Strainer"],
+      control: ["valve", "Control"],
+      relief: ["valve", "Relief"],
+      anchor: ["support", "Anchor"],
+      guide: ["support", "Guide"],
+      "rest shoe": ["support", "Rest shoe"],
+      hanger: ["support", "Hanger"],
+      "spring support": ["support", "Spring support"],
+      "steam trap": ["equipment", "Steam trap"],
+      "flow meter": ["equipment", "Flow meter"],
+      strainer: ["equipment", "Strainer"],
+      pump: ["equipment", "Pump"],
+      "heat exchanger": ["equipment", "Heat exchanger"],
+    };
+    const match = aliases[name];
+    if (match) {
+      const node = activePoint(st);
+      const selectedSeg = node > 0 ? st.segs[node - 1] : st.segs.find((seg) => seg.f === node);
+      if (match[0] === "valve" && !selectedSeg) {
+        return { segs: [], error: "Select a pipe segment point before adding a valve." };
+      }
+      return {
+        segs: [],
+        fitting: {
+          category: match[0],
+          type: match[1],
+          node,
+          dn: selectedSeg?.dn || st.segs[st.sel]?.dn || 100,
+          ...(match[0] === "valve" ? { end: "flanged" as const } : {}),
+        },
+        error: null,
+      };
+    }
+  }
   const re = /from\s*(\d+)|(up|down|left|right|back|forward|fwd|u|d|l|r|b|f)\s*(\d*\.?\d+)\s*(?:m\b)?((?:\s*(?:@\s*\d+|[x×*]\s*\d+|[abc](?:0|5|10)\b|s(?:0|5|10)\b|anchor\b))*)|(;)/gi;
   const n = st.segs.length;
   const cs = st.segs[st.sel];
@@ -200,6 +280,7 @@ export function parseCommand(st: IsoState, t: string, defaultSupport = ""): Pars
 
 export function mapNodes(st: IsoState, fn: (n: number) => number) {
   st.meas = (st.meas || []).map((m) => ({ ...m, a: fn(m.a), b: fn(m.b) })).filter((m) => m.a >= 0 && m.b >= 0 && m.a !== m.b);
+  st.fittings = (st.fittings || []).map((f) => ({ ...f, node: fn(f.node) })).filter((f) => f.node >= 0);
 }
 
 export function insertAfter(st: IsoState, i: number, seg: Seg) {
@@ -359,14 +440,19 @@ export const rowsOf = (st: IsoState, b: DrawTable) => (b.live ? liveRows(st) : b
 export function takeoff(st: IsoState) {
   const by: Record<number, number> = {};
   const sup: Record<string, number> = {};
+  const fittings: Record<string, number> = {};
   let tot = 0;
   st.segs.forEach((s) => {
     by[s.dn] = (by[s.dn] || 0) + s.l;
     tot += s.l;
     if (s.s) sup[s.s] = (sup[s.s] || 0) + 1;
   });
+  (st.fittings || []).forEach((f) => {
+    const k = `${f.type} DN${f.dn}`;
+    fittings[k] = (fittings[k] || 0) + 1;
+  });
   const dns = Object.keys(by).map(Number).sort((a, b) => a - b);
-  return { by, sup, tot, dns };
+  return { by, sup, fittings, tot, dns };
 }
 
 export const proj = (p: [number, number, number]): [number, number] => [(p[0] - p[1]) * ISO_C, -((p[0] + p[1]) * ISO_S + p[2])];

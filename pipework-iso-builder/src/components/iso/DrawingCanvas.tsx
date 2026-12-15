@@ -34,8 +34,9 @@ export function CommandBar({ store }: { store: IsoStore }) {
       inputRef.current?.focus();
       return;
     }
+    if (r.fitting) st.fittings = [...(st.fittings || []), r.fitting];
     st.segs.push(...r.segs);
-    st.sel = st.segs.length - 1;
+    if (r.segs.length) st.sel = st.segs.length - 1;
     setQ("");
     setErr(null);
     store.all();
@@ -54,7 +55,7 @@ export function CommandBar({ store }: { store: IsoStore }) {
           value={q}
           onChange={(e) => { setQ(e.target.value); if (err) setErr(null); }}
           onKeyDown={(e) => { if (e.key === "Enter") submit(); }}
-          placeholder="up 23, left 1, back 2.5 x4 A10"
+          placeholder='up 23, left 1, back 2.5 x4 · add pump'
           autoComplete="off"
           spellCheck={false}
           className={cn("h-8 min-w-0 flex-1 bg-transparent font-mono text-[13.5px] outline-none placeholder:text-muted-foreground/60", err && "iso-shake text-destructive")}

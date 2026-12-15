@@ -495,7 +495,7 @@ export function SegmentsTable({ store }: { store: IsoStore }) {
           <AlertDialogHeader>
             <AlertDialogTitle>Clear all segments?</AlertDialogTitle>
             <AlertDialogDescription>
-              Removes all {st.segs.length} segments and every measurement. Tables, title block and annotations stay. You can undo with Ctrl+Z.
+              Removes all {st.segs.length} segments, components and every measurement. Tables, title block and annotations stay. You can undo with Ctrl+Z.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -503,7 +503,7 @@ export function SegmentsTable({ store }: { store: IsoStore }) {
             <AlertDialogAction
               data-testid="button-clear-confirm"
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => { st.segs = []; st.sel = 0; st.meas = []; ui.msel = null; store.all(); }}
+              onClick={() => { st.segs = []; st.fittings = []; st.sel = 0; st.meas = []; ui.msel = null; store.all(); }}
             >
               Clear segments
             </AlertDialogAction>

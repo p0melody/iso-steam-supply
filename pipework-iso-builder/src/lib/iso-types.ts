@@ -11,6 +11,16 @@ export interface Seg {
   ly?: number;
 }
 
+export type ComponentCategory = "fitting" | "valve" | "support" | "equipment";
+
+export interface Fitting {
+  category: ComponentCategory;
+  type: string;
+  node: number;
+  dn: number;
+  end?: "flanged" | "threaded" | "welded";
+}
+
 export interface Meas {
   a: number;
   b: number;
@@ -63,6 +73,7 @@ export interface IsoState {
   title: string;
   sel: number;
   segs: Seg[];
+  fittings?: Fitting[];
   tb: TitleBlock;
   tbl: { k: string; v: string }[];
   tt: string;

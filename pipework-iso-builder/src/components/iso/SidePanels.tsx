@@ -1,7 +1,8 @@
+import { useState } from "react";
 import { ArrowUpRight, Bold, Columns2, Eye, EyeOff, Highlighter, Plus, Ruler, Table2, Trash2, Type, Minus, ClipboardList, Grid3x3 } from "lucide-react";
 import type { IsoStore } from "@/hooks/use-iso-store";
-import type { AnnFont, Cell } from "@/lib/iso-types";
-import { ANN_FONTS, ANN_FONT_KEYS, fmt, measInfo, nodes } from "@/lib/iso-engine";
+import type { AnnFont, Cell, ComponentCategory } from "@/lib/iso-types";
+import { activePoint, ANN_FONTS, ANN_FONT_KEYS, COMPONENT_CATALOG, fmt, measInfo, nodes } from "@/lib/iso-engine";
 import { Hint, IconBtn, NumField, Section } from "./fields";
 import { ANN_DEFAULT, MEAS_DEFAULT } from "./IsoDrawing";
 
@@ -193,6 +194,94 @@ export function TablesPanel({ store }: { store: IsoStore }) {
         })}
       </div>
       <Hint>Drag a table on the drawing to move it.</Hint>
+    </Section>
+  );
+}
+
+export function ComponentsPanel({ store }: { store: IsoStore }) {
+  const { st } = store;
+  const [category, setCategory] = useState<ComponentCategory>("fitting");
+  const [end, setEnd] = useState<"flanged" | "threaded" | "welded">("flanged");
+  const node = activePoint(st);
+  const segIndex = node > 0 ? node - 1 : st.segs.findIndex((seg) => seg.f === node);
+  const selectedSeg = st.segs[segIndex];
+  const canPlace = category !== "valve" || !!selectedSeg;
+
+  const add = (type: string) => {
+    if (!canPlace) return;
+    st.fittings = [...(st.fittings || []), {
+      category,
+      type,
+      node,
+      dn: selectedSeg?.dn || st.segs[st.sel]?.dn || 100,
+      ...(category === "valve" ? { end } : {}),
+    }];
+    store.all();
+  };
+
+  const labels: Record<ComponentCategory, string> = {
+    fitting: "Fittings",
+    valve: "Valves",
+    support: "Supports",
+    equipment: "Equipment",
+  };
+
+  return (
+    <Section title="Pipe components">
+      <div className="mb-2 flex border-b border-border">
+        {(Object.keys(COMPONENT_CATALOG) as ComponentCategory[]).map((key) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setCategory(key)}
+            className={`relative px-2.5 py-2 text-[12px] font-medium ${category === key ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            data-testid={`tab-components-${key}`}
+          >
+            {labels[key]}
+            {category === key && <span className="absolute inset-x-1 -bottom-px h-0.5 bg-[color:var(--iso-pipe)]" />}
+          </button>
+        ))}
+      </div>
+      {category === "valve" && (
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <span className="text-[11px] text-muted-foreground">End connection</span>
+          <select className="field tight !w-auto" value={end} onChange={(e) => setEnd(e.target.value as typeof end)} data-testid="select-valve-end">
+            <option value="flanged">Flanged</option>
+            <option value="threaded">Threaded</option>
+            <option value="welded">Welded</option>
+          </select>
+        </div>
+      )}
+      <div className="grid grid-cols-2 gap-1.5">
+        {COMPONENT_CATALOG[category].map((item) => (
+          <button
+            key={item}
+            type="button"
+            disabled={!canPlace}
+            onClick={() => add(item)}
+            className="min-h-9 rounded-sm border border-border bg-card px-2 text-[12px] font-semibold transition-colors hover:border-primary hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-45"
+            data-testid={`button-component-${item.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+          >
+            {item}
+          </button>
+        ))}
+      </div>
+      <Hint>
+        {category === "valve"
+          ? selectedSeg ? `Inline valves are placed on the pipe connected to PT ${node}.` : "Add a pipe segment and pick one of its end points to place an inline valve."
+          : `Adds to the picked node PT ${node}. Pick another point on the drawing to change its position.`}
+      </Hint>
+      {(st.fittings || []).length > 0 && (
+        <div className="mt-3 space-y-1.5">
+          {(st.fittings || []).map((component, i) => (
+            <div key={`${component.category}-${i}`} className="flex items-center gap-2 rounded-md border border-border bg-card px-2 py-1.5 text-[11.5px]" data-testid={`row-component-${i}`}>
+              <span className="min-w-0 flex-1 truncate font-medium">{component.type}</span>
+              <span className="text-muted-foreground">PT {component.node} · DN{component.dn}</span>
+              <IconBtn className="h-6 px-1.5" danger title={`Remove ${component.type}`} onClick={() => { st.fittings?.splice(i, 1); store.all(); }} testId={`button-component-delete-${i}`}><Trash2 className="h-3.5 w-3.5" /></IconBtn>
+            </div>
+          ))}
+        </div>
+      )}
     </Section>
   );
 }
