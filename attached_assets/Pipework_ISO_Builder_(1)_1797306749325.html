@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pipework ISO Builder</title>
+<meta name="claude:search" content="Isometric pipework drawing tool for steam lines. Type moves like up 23, left 1, forward 5 and the line draws itself on an isometric grid, with branches, pipe sizes, anchor and slider support gap codes, a take-off table, and export to Excel CSV, SVG, PDF and project file. Similar to a piping ISO or spool sketch generator.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f6f3;--panel:#fff;--ink:#1d1d1b;--mute:#6b6b66;--line:#d9d9d2;--pipe:#d62828;--dim:#1d5fd1;--grid:#e3e3dc;--sel:#f59f00;--acc:#d62828}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--panel:#222221;--ink:#ecece6;--mute:#9a9a92;--line:#3a3a37;--pipe:#ff5a5a;--dim:#6aa3ff;--grid:#2c2c2a;--sel:#ffc233;--acc:#ff5a5a}}
+:root[data-theme="dark"]{--bg:#161615;--panel:#222221;--ink:#ecece6;--mute:#9a9a92;--line:#3a3a37;--pipe:#ff5a5a;--dim:#6aa3ff;--grid:#2c2c2a;--sel:#ffc233;--acc:#ff5a5a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+h1{font-size:18px;margin:0}header span{color:var(--mute);font-size:13px}
+main{display:flex;flex-wrap:wrap;gap:12px;padding:12px}
+.side{flex:1 1 380px;max-width:600px;display:flex;flex-direction:column;gap:12px}
+.view{flex:2 1 480px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+h2{font-size:13px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+input,select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.row{display:flex;gap:6px}.row input{flex:1;min-width:0}
+.hint{color:var(--mute);font-size:12px;margin-top:6px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%}
+th{font-size:11px;text-align:left;color:var(--mute);padding:2px 4px;font-weight:600}
+td{padding:2px 3px}
+tr.sel td{background:color-mix(in srgb,var(--sel) 22%,transparent)}
+td.n{color:var(--mute);width:24px;cursor:pointer;text-align:center}
+td input[type=number]{width:80px}td select{max-width:112px}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+svg{width:100%;height:auto;display:block;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.tk td,.tk th{padding:3px 6px}.tot{font-weight:600}
+@media print{:root{--bg:#fff;--panel:#fff;--ink:#000;--mute:#444;--line:#bbb;--pipe:#d62828;--dim:#1d5fd1;--grid:#e3e3dc}.np,header{display:none!important}main{display:block;padding:0}.side{max-width:none}.card{break-inside:avoid}}
+:root{--bg:#f3f4f6;--panel:#fff;--ink:#1a1d23;--mute:#7a8089;--line:#e4e6ea;--grid:#eceef2;--pipe:#d62828;--dim:#3b6fd4;--sel:#e8890c;--acc:#1f2937}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1115;--panel:#181b21;--ink:#e8eaee;--mute:#8b919b;--line:#2a2e37;--grid:#21252d;--pipe:#ff6b5e;--dim:#7aa5ff;--sel:#ffb02e;--acc:#e5e7eb}}
+:root[data-theme="dark"]{--bg:#0f1115;--panel:#181b21;--ink:#e8eaee;--mute:#8b919b;--line:#2a2e37;--grid:#21252d;--pipe:#ff6b5e;--dim:#7aa5ff;--sel:#ffb02e;--acc:#e5e7eb}
+body{font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+header{background:var(--panel);padding:14px 20px;align-items:center}
+h1{font-size:16px;font-weight:650;letter-spacing:-.01em}
+header span{font-size:13px}
+main{max-width:1500px;margin:0 auto;padding:16px;gap:16px}
+.side,.view{gap:16px}
+.card{border:0;box-shadow:0 0 0 1px var(--line),0 1px 2px rgba(0,0,0,.04);border-radius:12px;padding:16px}
+h2{font-size:11px;font-weight:600;letter-spacing:.08em;margin-bottom:10px}
+input,select{background:var(--panel);border-radius:8px;padding:6px 9px}
+input:focus,select:focus{outline:2px solid color-mix(in srgb,var(--dim) 45%,transparent);outline-offset:0;border-color:var(--dim)}
+button{border-radius:8px;font-weight:500;padding:6px 12px;background:var(--panel)}
+button:hover{border-color:var(--mute);background:var(--bg)}
+button.pri{background:#2f6fe4;color:#fff;border-color:#2f6fe4}
+button.pri:hover{background:#2560cf;border-color:#2560cf}
+th{font-size:10px;text-transform:uppercase;letter-spacing:.06em;padding:0 4px 8px}
+td{padding:3px 4px}
+tr.sel td{background:color-mix(in srgb,var(--sel) 16%,transparent)}
+tr.sel td:first-child{border-radius:6px 0 0 6px}tr.sel td:last-child{border-radius:0 6px 6px 0}
+td.n{font-variant-numeric:tabular-nums}
+.tk td,.tk th{padding:6px 8px}
+.tk tr:not(:first-child) td{border-top:1px solid var(--line)}
+.hint{line-height:1.5}
+svg{border:0;box-shadow:0 0 0 1px var(--line),0 1px 2px rgba(0,0,0,.04);border-radius:12px}
+@media print{:root{--bg:#fff;--panel:#fff;--ink:#000;--mute:#444;--line:#bbb;--grid:#e3e3dc;--acc:#000}.card,svg{box-shadow:none;border:1px solid #ccc}}
+.seg:hover .dn{opacity:1!important}
+svg{touch-action:none}button.act{background:#2f6fe4;color:#fff;border-color:#2f6fe4}button:disabled{opacity:.4;cursor:default}#ann .row{margin-bottom:6px;align-items:center}
+</style>
+</head>
+<body>
+<header><h1>Pipework ISO Builder</h1><span>Type moves and the line draws itself. Change a length and everything after it shifts.</span></header>
+<main>
+<div class="side">
+ <div class="card np">
+  <h2>Quick entry</h2>
+  <div class="row"><input id="q" placeholder="up 23, left 1, forward 5 @100" autocomplete="off"><button class="pri" id="add">Add</button></div>
+  <div class="hint">Directions: up, down, left, right, back (↖), forward (↘). Metres. <b>@80</b> sets DN. Click a point on the drawing to choose where new lines start (now: <b id="aptxt"></b>). Use <b>;</b> to start another line from the same point: <b>up 4; right 5; left 3</b>. Or name the point: <b>from 2 right 5 @65</b>. Repeat a move with <b>x</b>: <b>back 2.5 x4</b>. Lengths can go to 3 decimal places. Ctrl+Z undoes.</div>
+ </div>
+ <div class="card np">
+  <h2>Segments</h2>
+  <div class="tw"><table id="tbl"></table></div>
+  <div class="tools"><button id="ins">Insert 1 m in line</button><button id="dup">Duplicate</button><button id="del">Delete</button></div>
+  <div class="hint">Click a row number or a pipe to select it, then press Backspace or Delete to remove it. Change <b>From</b> to move a branch to a different point.</div>
+ </div>
+ <div class="card np">
+  <h2>Measurements, arrows &amp; text</h2>
+  <div id="ann"></div>
+  <div class="hint">Measure: click two points on the drawing, then drag the measurement anywhere. Arrow angle: 0 points right, 90 points down. Length is in screen pixels.</div>
+ </div>
+ <div class="card np">
+  <h2>Title &amp; title block</h2>
+  <input id="title" placeholder="Drawing title" style="width:100%">
+  <div class="row" style="margin-top:6px"><input id="tbno" placeholder="Drawing no."><input id="tbrev" placeholder="Rev" style="max-width:80px"></div>
+  <div class="row" style="margin-top:6px"><input id="tbby" placeholder="Drawn by"><input id="tbdate" placeholder="Date"></div>
+  </div>
+ <div class="card np">
+  <h2>Tables on drawing</h2>
+  <div id="tabs"></div>
+  <div class="tools"><button id="nt">Add table</button><button id="nc">Design criteria table</button><button id="ng">Gap table</button></div>
+  <div class="hint">Drag a table on the drawing to move it. Add or remove rows and columns under each table.</div>
+  <div hidden>
+  <input id="tt" placeholder="Table heading, e.g. Design criteria" style="width:100%;margin-bottom:8px">
+  <div class="tw"><table id="tt2"></table></div>
+  <div class="tools"><button id="tadd">Add row</button><button id="tcrit">Add design criteria rows</button></div></div>
+ </div>
+ <div class="card np">
+  <h2>Project &amp; export</h2>
+  <div class="row"><button id="clr">Clear all segments</button></div>
+  <div class="tools" id="exp">
+   <button id="xcsv">Excel (CSV)</button><button id="xsvg">SVG</button><button id="xpdf">PDF</button><button id="xjson">Save project</button><button id="xload">Load project</button>
+   <input type="file" id="file" accept=".json,application/json" hidden>
+  </div>
+  <div class="hint" id="xmsg">PDF saves the drawing, tables and title block as one landscape A4 page. SVG opens in Inkscape, Illustrator, Visio, and can be taken into CAD from there.</div>
+ </div>
+</div>
+<div class="view">
+ <div class="card np" style="padding:10px 12px"><div class="tools" style="margin:0;align-items:center"><button id="bundo">↶ Undo</button><button id="bredo">↷ Redo</button><button id="zin" title="Zoom in">＋</button><button id="zout" title="Zoom out">－</button><button id="zfit">Fit</button><button id="tmeas">Measure</button><button id="tarr">Arrow</button><button id="ttxt">Text</button><button id="lshow" style="margin-left:auto" title="Unhide and reset the position of the blue pipe length labels">Reset labels</button><label><input type="checkbox" id="pl"> Pipe lengths</label><label><input type="checkbox" id="pn"> Point numbers</label><label>Pipe labels <select id="lm"><option value="seg">Each segment</option><option value="run">Straight runs</option><option value="none">None</option></select></label></div><div class="hint" id="tmsg"></div><div class="tools" id="msel" style="display:none;margin-top:8px;align-items:center"><b>Selected measurement</b><input type="color" id="mcol" title="Colour"><button id="mhide">Hide</button><button id="mdel">Delete</button><span class="hint" style="margin:0">Drag its line or number to place it anywhere.</span></div></div>
+ <svg id="svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 620" role="img" aria-label="Isometric pipe drawing"></svg>
+ <div class="card"><h2>Take-off</h2><table class="tk" id="tk"></table></div>
+ <div class="card"><h2>Support gaps (anchor / slider)</h2><table class="tk" id="gp"></table><div class="hint">Codes follow your sketch: A = DN100, B = DN80, C = DN65; 0 = anchor, 5 = 0–5 mm gap, 10 = 5–10 mm gap.</div></div>
+</div>
+</main>
+<script>
+const DIRS={up:[0,0,1,"Up"],down:[0,0,-1,"Down"],right:[1,0,0,"Right"],left:[-1,0,0,"Left"],back:[0,1,0,"Back ↖"],forward:[0,-1,0,"Forward ↘"]};
+const ALIAS={u:"up",d:"down",l:"left",r:"right",b:"back",f:"forward",fwd:"forward"};
+const SIZES=[25,40,50,65,80,100,150,200];
+const SUP=["","Anchor","Slider 0-5mm","Slider 5-10mm","Connection","End flange"];
+const LET={100:"A",80:"B",65:"C"};
+let st={title:"",sel:0,segs:[]};
+try{const x=localStorage.getItem("isoBuilder3");if(x){const p=JSON.parse(x);if(p&&Array.isArray(p.segs))st=p}}catch(e){}
+const $=id=>document.getElementById(id);
+st.tb=st.tb||{no:"",rev:"",by:"",date:""};st.tbl=Array.isArray(st.tbl)?st.tbl:[];st.tt=st.tt||"";
+st.tabs=Array.isArray(st.tabs)?st.tabs:[];st.meas=Array.isArray(st.meas)?st.meas:[];st.ann=Array.isArray(st.ann)?st.ann:[];fixLive();if(st.tbl.length){st.tabs.push({t:st.tt||"Design criteria",x:620,y:60,cw:110,rows:st.tbl.map(r=>[r.k,r.v])});st.tbl=[];st.tt=""}
+const save=f=>{try{localStorage.setItem("isoBuilder3",JSON.stringify(st))}catch(e){}histPush(f)};
+const fmt=n=>(Math.round(n*1000)/1000).toString();
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const code=s=>{if(!/^(Anchor|Slider)/.test(s.s))return"";const L=LET[s.dn]||("DN"+s.dn+"-");return L+(s.s==="Anchor"?0:s.s==="Slider 0-5mm"?5:10)};
+function nodes(){const p=[[0,0,0]];st.segs.forEach((s,i)=>{const f=Math.min(Math.max(s.f|0,0),i),v=DIRS[s.d],b=p[f];p.push([b[0]+v[0]*s.l,b[1]+v[1]*s.l,b[2]+v[2]*s.l])});return p}
+function parse(t){
+ const re=/from\s*(\d+)|(up|down|left|right|back|forward|fwd|u|d|l|r|b|f)\s*(\d*\.?\d+)\s*(?:m\b)?((?:\s*(?:@\s*\d+|[x×*]\s*\d+))*)|(;)/gi;
+ const n=st.segs.length,cs=st.segs[st.sel];const start=ap();let cur=start,dn=cs?cs.dn:100,m,out=[];
+ while((m=re.exec(t))){
+  if(m[5]){cur=Math.min(start,n+out.length);continue}
+  if(m[1]!==undefined){cur=Math.min(+m[1],n+out.length);continue}
+  let k=m[2].toLowerCase();k=ALIAS[k]||k;const md=m[4]||"",dm=md.match(/@\s*(\d+)/),rm=md.match(/[x×*]\s*(\d+)/);if(dm)dn=+dm[1];const rep=rm?Math.min(Math.max(+rm[1],1),200):1;
+  for(let r=0;r<rep;r++){out.push({d:k,l:Math.round(+m[3]*1000)/1000,dn:dn,s:"",f:cur});cur=n+out.length}}
+ return out}
+function tableHTML(){
+ let h="<tr><th>#</th><th>From pt</th><th>Direction</th><th>Length (m)</th><th>DN</th><th>End point</th><th>Lbl</th></tr>";
+ st.segs.forEach((s,i)=>{
+  let fo="";for(let k=0;k<=i;k++)fo+=`<option ${k===s.f?"selected":""}>${k}</option>`;
+  h+=`<tr class="${!desel&&i===st.sel?"sel":""}"><td class="n" data-i="${i}" title="Ends at point ${i+1}">${i+1}</td>
+  <td><select data-i="${i}" data-f="f">${fo}</select></td>
+  <td><select data-i="${i}" data-f="d">${Object.keys(DIRS).map(k=>`<option value="${k}" ${k===s.d?"selected":""}>${DIRS[k][3]}</option>`).join("")}</select></td>
+  <td><input type="number" step="0.001" min="0" data-i="${i}" data-f="l" value="${s.l}"></td>
+  <td><select data-i="${i}" data-f="dn">${SIZES.map(z=>`<option ${z===s.dn?"selected":""}>${z}</option>`).join("")}</select></td>
+  <td><select data-i="${i}" data-f="s">${SUP.map(z=>`<option ${z===s.s?"selected":""} value="${z}">${z||"–"}</option>`).join("")}</select></td><td><input type="checkbox" data-i="${i}" data-f="hl" ${s.hl?"":"checked"}></td></tr>`});
+ $("tbl").innerHTML=h}
+function takeoff(){
+ const by={},sup={};let tot=0;
+ st.segs.forEach(s=>{by[s.dn]=(by[s.dn]||0)+s.l;tot+=s.l;if(s.s)sup[s.s]=(sup[s.s]||0)+1});
+ let h="<tr><th>Item</th><th>Qty</th></tr>";
+ Object.keys(by).sort((a,b)=>a-b).forEach(k=>h+=`<tr><td>DN${k} pipe</td><td>${fmt(by[k])} m</td></tr>`);
+ h+=`<tr class="tot"><td>Total pipe</td><td>${fmt(tot)} m</td></tr>`;
+ Object.keys(sup).forEach(k=>h+=`<tr><td>${k}</td><td>${sup[k]}</td></tr>`);
+ $("tk").innerHTML=h;
+ const g={},dns=new Set();
+ st.segs.forEach(s=>{const c=code(s);if(c){dns.add(s.dn);const key=s.s==="Anchor"?0:s.s==="Slider 0-5mm"?5:10;g[s.dn+"_"+key]=(g[s.dn+"_"+key]||0)+1}});
+ const cols=[...dns].sort((a,b)=>b-a);
+ let t="<tr><th>Gap</th>"+cols.map(d=>`<th>DN${d}</th><th>Qty</th>`).join("")+"</tr>";
+ [[0,"Anchor"],[5,"0–5 mm"],[10,"5–10 mm"]].forEach(r=>{t+=`<tr><td>${r[1]}</td>`+cols.map(d=>`<td>${LET[d]||"DN"+d+"-"}${r[0]}</td><td>${g[d+"_"+r[0]]||0}</td>`).join("")+"</tr>"});
+ $("gp").innerHTML=cols.length?t:"<tr><td>No anchors or sliders set yet.</td></tr>"}
+const proj=p=>[(p[0]-p[1])*.866,-((p[0]+p[1])*.5+p[2])];
+function draw(){
+ const W=900,H=620,pad=70,N=nodes(),S=N.map(proj);
+ const xs=S.map(a=>a[0]),ys=S.map(a=>a[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ const sc=Math.min((W-2*pad)/Math.max(x1-x0,1),(H-2*pad)/Math.max(y1-y0,1),60);
+ const ox=W/2-((x0+x1)/2)*sc,oy=H/2-((y0+y1)/2)*sc,P=i=>[ox+S[i][0]*sc,oy+S[i][1]*sc];TF={ox,oy,sc};
+ let g="";const step=sc>=14?sc:sc*5,dx=.866*step;
+ for(let x=-W+((ox+W)%dx+dx)%dx;x<=2*W;x+=dx)g+=`<line x1="${x}" y1="${-H}" x2="${x}" y2="${2*H}"/>`;
+ const o1=oy+.577*ox,o2=oy-.577*ox,NN=Math.ceil((2*W+3*H)/step)+2;for(let k=-NN;k<=NN;k++){const c=o1+k*step,d=o2+k*step;g+=`<line x1="${-W}" y1="${c+.577*W}" x2="${2*W}" y2="${c-1.154*W}"/><line x1="${-W}" y1="${d-.577*W}" x2="${2*W}" y2="${d+1.154*W}"/>`}
+ let v=`<defs><clipPath id="cp"><rect x="${-W}" y="${-H}" width="${3*W}" height="${3*H}"/></clipPath></defs><g clip-path="url(#cp)" stroke="var(--grid)" stroke-width=".7">${g}</g>`;
+ v+=`<text x="${W/2}" y="28" text-anchor="middle" font-size="18" font-weight="700" fill="var(--ink)">${esc(st.title||"")}</text>`;
+ const LB=[];st.segs.forEach((s,i)=>{
+  const a=P(Math.min(s.f|0,i)),b=P(i+1),on=!desel&&i===st.sel,w=Math.max(2,Math.min(5,s.dn/32));const lm=st.lm||"seg";let L1=fmt(s.l)+" m",A=a,B=b,show=!!st.pl&&lm!=="none"&&!s.hl;if(lm==="run"){const r=runInfo(i);if(r){L1=fmt(r.tot)+" m";B=P(r.end)}else show=false}
+  v+=`<g class="seg">${on?`<line data-i="${i}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--sel)" stroke-opacity=".4" stroke-width="${w+8}" stroke-linecap="round"/>`:""}<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${on?"var(--pipe)":"var(--pipe)"}" stroke-width="${w}" stroke-linecap="round"/><line data-i="${i}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="transparent" stroke-width="16" style="cursor:pointer"/>`;
+  if(show){const dx=B[0]-A[0],dy=B[1]-A[1],du=Math.hypot(dx,dy)||1;let nx=-dy/du,ny=dx/du;if(ny>.01||(Math.abs(ny)<=.01&&nx<0)){nx=-nx;ny=-ny}const dd=(L1.length*6/2)*Math.abs(nx)+6*Math.abs(ny)+6;LB.push(`<text x="${(A[0]+B[0])/2+nx*dd+(s.lx||0)}" y="${(A[1]+B[1])/2+ny*dd+(s.ly||0)+3.5}" text-anchor="middle" font-size="10" font-weight="600" fill="var(--dim)" stroke="var(--panel)" stroke-width="3" paint-order="stroke" data-hl="${i}" data-lb="${i}" data-lx="${s.lx||0}" data-ly="${s.ly||0}" style="cursor:move"><title>Click to hide, drag to move</title>${L1}</text>`)}v+=`<text x="${(a[0]+b[0])/2+10}" y="${(a[1]+b[1])/2+7}" font-size="10" font-weight="600" fill="var(--ink)" stroke="var(--panel)" stroke-width="3" paint-order="stroke" class="dn" style="opacity:${on?1:0};pointer-events:none">Ø${s.dn}</text></g>`});
+ if(!st.segs.length)v+=`<text x="${W/2}" y="${H/2+50}" text-anchor="middle" font-size="15" fill="var(--mute)">Type a move such as “up 5, right 10” in Quick entry to start</text>`;v+=LB.join("");const s0=P(0);v+=`<rect x="${s0[0]-5}" y="${s0[1]-5}" width="10" height="10" fill="var(--dim)"/>${st.pn||tool==="meas"?`<text x="${s0[0]+9}" y="${s0[1]+16}" font-size="10" fill="var(--mute)">0</text>`:""}`;
+ st.segs.forEach((s,i)=>{
+  const e=P(i+1),c=code(s);
+  if(s.s==="Anchor")v+=`<rect x="${e[0]-6}" y="${e[1]-6}" width="12" height="12" fill="#7b3fe4"/>`;
+  else if(/^Slider/.test(s.s))v+=`<rect x="${e[0]-3}" y="${e[1]-8}" width="6" height="16" fill="#f5b700"/>`;
+  else if(s.s==="Connection")v+=`<rect x="${e[0]-6}" y="${e[1]-6}" width="12" height="12" fill="var(--dim)"/>`;
+  else if(s.s==="End flange")v+=`<rect x="${e[0]-3}" y="${e[1]-9}" width="6" height="18" fill="var(--ink)"/>`;
+  else v+=`<circle cx="${e[0]}" cy="${e[1]}" r="3" fill="var(--pipe)"/>`;
+  if(st.pn||tool==="meas")v+=`<text x="${e[0]+8}" y="${e[1]+17}" font-size="10" fill="var(--mute)">${i+1}</text>`;
+  if(c)v+=`<text x="${e[0]-8}" y="${e[1]-12}" font-size="11" font-weight="700" fill="var(--ink)" text-anchor="end" stroke="var(--panel)" stroke-width="3" paint-order="stroke">${c}</text>`});
+ v+=`<g font-size="11" fill="var(--ink)" transform="translate(14,${H-86})"><rect width="10" height="10" fill="#7b3fe4"/><text x="16" y="9">Anchor</text><rect x="2" y="16" width="6" height="14" fill="#f5b700"/><text x="16" y="27">Slider shoe</text><rect y="36" width="10" height="10" fill="var(--dim)"/><text x="16" y="45">Connection</text><rect x="2" y="52" width="6" height="14" fill="var(--ink)"/><text x="16" y="63">End flange</text></g>`;
+ v+=annSVG(P,N);const AP=ap();for(let i=0;i<=st.segs.length;i++){const q=P(i),on=!desel&&i===AP;v+=`<circle data-n="${i}" cx="${q[0]}" cy="${q[1]}" r="${on?10:9}" fill="${on?"var(--sel)":"transparent"}" fill-opacity="${on?.3:1}" stroke="${on?"var(--sel)":"none"}" stroke-width="2" style="cursor:pointer"/>`}
+ const T=[],tb=st.tb,hasTb=tb.no||tb.rev||tb.by||tb.date,tH=T.length?(T.length+1)*20+8:0,bH=hasTb?96:0,F=Math.max(tH,bH)?Math.max(tH,bH)+24:0;
+ let f="";
+ if(F){f+=`<line x1="0" y1="${H}" x2="${W}" y2="${H}" stroke="var(--line)"/>`;
+  if(T.length){let y=H+22;f+=`<text x="16" y="${y}" font-size="13" font-weight="700" fill="var(--ink)">${esc(st.tt||"")}</text>`;
+   T.forEach(r=>{y+=20;f+=`<line x1="16" y1="${y-14}" x2="500" y2="${y-14}" stroke="var(--line)"/><text x="16" y="${y}" font-size="12" fill="var(--mute)">${esc(r.k)}</text><text x="200" y="${y}" font-size="12" fill="var(--ink)">${esc(r.v)}</text>`})}
+  if(hasTb)[["Drawing no.",tb.no],["Revision",tb.rev],["Drawn by",tb.by],["Date",tb.date]].forEach((r,i)=>{const y=H+22+i*22;f+=`<line x1="620" y1="${y-15}" x2="884" y2="${y-15}" stroke="var(--line)"/><text x="620" y="${y}" font-size="11" fill="var(--mute)">${r[0]}</text><text x="710" y="${y}" font-size="12" font-weight="600" fill="var(--ink)">${esc(r[1]||"")}</text>`})}
+ let gt="";st.tabs.forEach((b,i)=>{const rr=rowsOf(b),cols=Math.max(1,...rr.map(r=>r.length)),cw=b.cw||100,rh=18,w=cols*cw,h=(rr.length+1)*rh;
+ gt+=`<g data-tab="${i}" transform="translate(${b.x},${b.y})" style="cursor:move;touch-action:none"><rect width="${w}" height="${h}" fill="var(--panel)" stroke="var(--ink)"/><rect width="${w}" height="${rh}" fill="var(--bg)" stroke="var(--ink)"/><text x="6" y="13" font-size="11" font-weight="700" fill="var(--ink)">${esc(b.t||"")}</text>`;
+ rr.forEach((r,ri)=>{const y=(ri+1)*rh;gt+=`<line x1="0" y1="${y}" x2="${w}" y2="${y}" stroke="var(--ink)" stroke-width=".6"/>`;r.forEach((c,ci)=>{gt+=`<text x="${ci*cw+6}" y="${y+13}" font-size="10.5" fill="var(--ink)">${esc(c)}</text>`})});
+ for(let ci=1;ci<cols;ci++)gt+=`<line x1="${ci*cw}" y1="${rh}" x2="${ci*cw}" y2="${h}" stroke="var(--ink)" stroke-width=".6"/>`;
+ gt+="</g>"});
+ FW=W;FH=H+F;const vz=FULL?{z:1,x:0,y:0}:view;$("svg").setAttribute("viewBox",`${vz.x} ${vz.y} ${W/vz.z} ${(H+F)/vz.z}`);$("svg").innerHTML=v+f+gt}
+function all(){st.pt=undefined;desel=false;tableHTML();draw();takeoff();save(1);ptUI();annHTML()}
+function tabsHTML(){$("tabs").innerHTML=st.tabs.map((b,i)=>`<div style="border-top:1px solid var(--line);padding-top:10px;margin-top:10px"><div class="row"><input data-b="${i}" data-c="t" placeholder="Table heading" value="${esc(b.t||"")}"><input type="number" min="40" step="10" title="Column width" data-b="${i}" data-c="cw" style="flex:0 0 72px" value="${b.cw||100}"></div><div class="tw"><table>${(b.live?[]:b.rows).map((r,ri)=>`<tr>${r.map((c,ci)=>`<td><input data-b="${i}" data-r="${ri}" data-k="${ci}" value="${esc(c)}" style="width:100%;min-width:70px"></td>`).join("")}</tr>`).join("")}</table></div>${b.live?'<div class="hint">Live table: quantities update from your supports as you draw.</div>':''}<div class="tools"><button data-a="row" data-b="${i}">+ Row</button><button data-a="rrow" data-b="${i}">− Row</button><button data-a="col" data-b="${i}">+ Col</button><button data-a="rcol" data-b="${i}">− Col</button><button data-a="del" data-b="${i}">Delete table</button></div></div>`).join("")}
+$("tabs").addEventListener("input",e=>{const t=e.target,b=st.tabs[+t.dataset.b];if(!b)return;if(t.dataset.c)b[t.dataset.c]=t.dataset.c==="cw"?Math.max(40,+t.value||100):t.value;else b.rows[+t.dataset.r][+t.dataset.k]=t.value;draw();save()});
+$("tabs").addEventListener("click",e=>{const a=e.target.dataset.a;if(!a)return;const i=+e.target.dataset.b,b=st.tabs[i],n=Math.max(1,...b.rows.map(r=>r.length));
+ if(b.live&&a!=="del"){}else if(a==="row")b.rows.push(Array(n).fill(""));else if(a==="rrow"&&b.rows.length>1)b.rows.pop();else if(a==="col")b.rows.forEach(r=>r.push(""));else if(a==="rcol"&&n>1)b.rows.forEach(r=>r.pop());else if(a==="del")st.tabs.splice(i,1);
+ tabsHTML();draw();save()});
+const addTab=(t,rows,cw)=>{const k=st.tabs.length,c=cw||110;st.tabs.push({t:t,x:Math.max(10,880-rows[0].length*c),y:50+40*k,cw:c,rows:rows});tabsHTML();draw();save()};
+$("nt").onclick=()=>addTab("Table",[["",""],["",""],["",""]]);
+$("nc").onclick=()=>addTab("Design criteria",[["Pressure",""],["Temperature",""],["Content",""],["Design code",""],["Insulation",""],["Corrosion allowance",""],["Testing",""],["X-ray requirements",""]]);
+$("ng").onclick=()=>{if(1){addTab("Support gaps",liveRows(),70);const t=st.tabs[st.tabs.length-1];t.live=true;t.rows=[];tabsHTML();draw();save();return}const g=(dn,k)=>st.segs.filter(s=>s.dn===dn&&code(s)===LET[dn]+k).length;addTab("Support gaps",[["GAP","DN100","QTY","DN80","QTY","DN65","QTY"],...[["Anchor",0],["0-5mm",5],["5-10mm",10]].map(r=>[r[0],"A"+r[1],g(100,r[1]),"B"+r[1],g(80,r[1]),"C"+r[1],g(65,r[1])])],70)};
+function ap(){const n=st.segs.length;return st.pt!==undefined&&st.pt>=0&&st.pt<=n?st.pt:(n?st.sel+1:0)}
+function ptUI(){$("aptxt").textContent="point "+ap()}
+$("svg").addEventListener("click",e=>{const d=e.target.dataset&&e.target.dataset.n;if(d===undefined)return;const n=+d;st.pt=n;desel=false;if(n>0)st.sel=n-1;tableHTML();draw();ptUI();save()});
+function liveRows(){const g=(dn,k)=>st.segs.filter(s=>s.dn===dn&&code(s)===LET[dn]+k).length;return[["GAP","DN100","QTY","DN80","QTY","DN65","QTY"],...[["Anchor",0],["0-5mm",5],["5-10mm",10]].map(r=>[r[0],"A"+r[1],g(100,r[1]),"B"+r[1],g(80,r[1]),"C"+r[1],g(65,r[1])])]}
+function rowsOf(b){return b.live?liveRows():b.rows}
+function fixLive(){st.tabs.forEach(b=>{if(!b.live&&b.rows&&b.rows[0]&&b.rows[0][0]==="GAP"&&b.rows[0].length===7){b.live=true;b.rows=[]}})}
+let armed=false;
+window.addEventListener("click",e=>{armed=!!(e.target&&e.target.dataset&&e.target.dataset.i!==undefined)});
+window.addEventListener("keydown",e=>{if(e.key!=="Backspace"&&e.key!=="Delete")return;const g=e.target&&e.target.tagName;if(g==="INPUT"||g==="SELECT"||g==="TEXTAREA"||!armed||!st.segs.length)return;e.preventDefault();armed=false;$("del").onclick()});
+let drag=null;
+function pt(e){const q=new DOMPoint(e.clientX,e.clientY).matrixTransform($("svg").getScreenCTM().inverse());return[q.x,q.y]}
+$("svg").addEventListener("pointerdown",e=>{const g=e.target.closest&&e.target.closest("[data-tab]");if(!g)return;const b=st.tabs[+g.dataset.tab],p=pt(e);drag={g:g,b:b,dx:p[0]-b.x,dy:p[1]-b.y};e.preventDefault()});
+window.addEventListener("pointermove",e=>{if(!drag)return;const p=pt(e);drag.b.x=Math.round(Math.min(Math.max(p[0]-drag.dx,0),880));drag.b.y=Math.round(Math.min(Math.max(p[1]-drag.dy,0),600));drag.g.setAttribute("transform",`translate(${drag.b.x},${drag.b.y})`)});
+window.addEventListener("pointerup",()=>{if(drag){drag=null;save()}});
+function ttHTML(){$("tt2").innerHTML=st.tbl.length?"<tr><th>Item</th><th>Value</th><th></th></tr>"+st.tbl.map((r,i)=>`<tr><td><input data-t="${i}" data-c="k" value="${esc(r.k)}"></td><td><input data-t="${i}" data-c="v" value="${esc(r.v)}"></td><td><button data-x="${i}" title="Remove row">×</button></td></tr>`).join(""):""}
+function sync(){$("title").value=st.title||"";$("tt").value=st.tt;["no","rev","by","date"].forEach(k=>$("tb"+k).value=st.tb[k]||"");ttHTML();tabsHTML();ptUI();$("lm").value=st.lm||"seg";$("pn").checked=!!st.pn;$("pl").checked=!!st.pl;annHTML()}
+["no","rev","by","date"].forEach(k=>$("tb"+k).oninput=e=>{st.tb[k]=e.target.value;draw();save()});
+$("tt").oninput=e=>{st.tt=e.target.value;draw();save()};
+$("tt2").addEventListener("input",e=>{const t=e.target;if(t.dataset.t===undefined)return;st.tbl[+t.dataset.t][t.dataset.c]=t.value;draw();save()});
+$("tt2").addEventListener("click",e=>{const x=e.target.dataset.x;if(x===undefined)return;st.tbl.splice(+x,1);ttHTML();draw();save()});
+$("tadd").onclick=()=>{st.tbl.push({k:"",v:""});ttHTML();draw();save()};
+$("tcrit").onclick=()=>{if(!st.tt)st.tt="Design criteria";["Pressure","Temperature","Content","Design code","Insulation","Corrosion allowance","Testing","X-ray requirements"].forEach(k=>st.tbl.push({k:k,v:""}));sync();draw();save()};
+function remap(fn){st.segs.forEach((s,j)=>fn(s,j))}
+function insertAfter(i,seg){mapNodes(n=>n>=i+2?n+1:n);remap((s,j)=>{if(j>i){if(s.f>=i+2)s.f++;else if(j===i+1&&s.f===i+1)s.f=i+2}});seg.f=i+1;st.segs.splice(i+1,0,seg);st.sel=i+1}
+$("add").onclick=()=>{const r=parse($("q").value);if(!r.length){$("q").focus();return}st.segs.push(...r);st.sel=st.segs.length-1;$("q").value="";all()};
+$("q").onkeydown=e=>{if(e.key==="Enter")$("add").click()};
+$("tbl").addEventListener("input",e=>{const t=e.target,i=+t.dataset.i;if(t.dataset.f!=="l")return;st.segs[i].l=Math.max(0,Math.round((+t.value||0)*1000)/1000);st.sel=i;desel=false;draw();takeoff();annHTML();save()});
+$("tbl").addEventListener("change",e=>{const t=e.target,i=+t.dataset.i,f=t.dataset.f;if(!f||f==="l")return;st.segs[i][f]=f==="hl"?!t.checked:(f==="dn"||f==="f")?+t.value:t.value;st.sel=i;all()});
+$("tbl").addEventListener("click",e=>{if(e.target.classList.contains("n")){st.sel=+e.target.dataset.i;all()}});
+$("svg").addEventListener("click",e=>{const i=e.target.dataset&&e.target.dataset.i;if(i!==undefined){st.sel=+i;all()}});
+$("ins").onclick=()=>{const s=st.segs[st.sel];if(!s)return;insertAfter(st.sel,{d:s.d,l:1,dn:s.dn,s:""});all()};
+$("dup").onclick=()=>{const s=st.segs[st.sel];if(!s)return;insertAfter(st.sel,{...s,s:""});all()};
+$("del").onclick=()=>{const i=st.sel,d=st.segs[i];if(!d)return;
+ remap((s,j)=>{if(j>i){if(s.f===i+1)s.f=d.f;else if(s.f>i+1)s.f--}});st.segs.splice(i,1);mapNodes(n=>n===i+1?-1:n>i+1?n-1:n);st.sel=Math.max(0,Math.min(i,st.segs.length-1));all()};
+$("title").value=st.title;$("title").oninput=e=>{st.title=e.target.value;draw();save()};
+$("clr").onclick=()=>{st.segs=[];st.sel=0;st.meas=[];all()};
+// exports
+let dl=null;
+const msg=t=>{$("xmsg").textContent=t};
+async function out(name,data){if(!dl){msg("Saving files isn’t available in this view.");return}
+ try{await dl.save({filename:name,data});msg("Saved "+name)}catch(e){msg(e&&e.code==="declined"?"Save cancelled.":"Couldn’t save: "+(e&&e.message||e))}}
+const slug=()=>(st.title||"pipework-iso").replace(/[^\w\-]+/g,"-").replace(/^-+|-+$/g,"")||"pipework-iso";
+$("xcsv").onclick=()=>{const N=nodes(),q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+ let c=[["Seg","From pt","To pt","Direction","Length m","DN","Support","Gap code","End E m","End N m","End Up m"].join(",")];
+ st.segs.forEach((s,i)=>{const e=N[i+1];c.push([i+1,s.f,i+1,DIRS[s.d][3],s.l,s.dn,q(s.s),code(s),e[0],e[1],e[2]].join(","))});
+ c.push("");c.push("DN,Pipe length m");const by={};st.segs.forEach(s=>by[s.dn]=(by[s.dn]||0)+s.l);
+ Object.keys(by).sort((a,b)=>a-b).forEach(k=>c.push(k+","+fmt(by[k])));
+ c.push("");c.push("Gap code,Qty");const cc={};st.segs.forEach(s=>{const k=code(s);if(k)cc[k]=(cc[k]||0)+1});
+ Object.keys(cc).forEach(k=>c.push(k+","+cc[k]));
+ if(st.meas.length){c.push("");c.push("Measure from pt,to pt,Straight m,Along pipe m");st.meas.forEach(m=>{const r=mInfo(m);c.push([m.a,m.b,r.d,r.p===null?"":r.p].join(","))})}c.push("");[["Title",st.title],["Drawing no.",st.tb.no],["Revision",st.tb.rev],["Drawn by",st.tb.by],["Date",st.tb.date]].forEach(r=>c.push(q(r[0])+","+q(r[1]||"")));
+ st.tabs.forEach(b=>{c.push("");c.push(q(b.t||"Table"));rowsOf(b).forEach(r=>c.push(r.map(q).join(",")))})
+ out(slug()+".csv","\ufeff"+c.join("\r\n"))};
+$("xsvg").onclick=()=>withFull(()=>{const L={bg:"#f3f4f6",line:"#cfd3d9",ink:"#1d1d1b",panel:"#ffffff",mute:"#6b6b66",pipe:"#d62828",dim:"#1d5fd1",grid:"#e3e3dc",sel:"#f59f00"};
+ let s=$("svg").outerHTML.replace(/var\(--(\w+)\)/g,(m,k)=>L[k]||"#000").replace(/<line data-(?:i|mi)[^>]*><\/line>/g,"").replace(/<circle data-n[^>]*><\/circle>/g,"").replace(/<svg /,'<svg width="1800" height="'+(2*$("svg").viewBox.baseVal.height)+'" ');
+ s=s.replace(/(<svg[^>]*>)/,`$1<rect width="900" height="${$("svg").viewBox.baseVal.height}" fill="#ffffff"/>`);out(slug()+".svg",s)});
+function cleanSvg(){return withFull(_cleanSvg)}
+function _cleanSvg(){const L={bg:"#f3f4f6",line:"#cfd3d9",ink:"#1d1d1b",panel:"#ffffff",mute:"#6b6b66",pipe:"#d62828",dim:"#1d5fd1",grid:"#e3e3dc",sel:"#f59f00"},vb=$("svg").viewBox.baseVal;
+ return $("svg").outerHTML.replace(/var\(--(\w+)\)/g,(m,k)=>L[k]||"#000").replace(/<line data-(?:i|mi)[^>]*><\/line>/g,"").replace(/<circle data-n[^>]*><\/circle>/g,"").replace(/<svg [^>]*>/,`<svg xmlns="http://www.w3.org/2000/svg" font-family="Arial,Helvetica,sans-serif" width="${vb.width*3}" height="${vb.height*3}" viewBox="0 0 ${vb.width} ${vb.height}"><rect width="${vb.width}" height="${vb.height}" fill="#ffffff"/>`)}
+$("xpdf").onclick=()=>{if(!dl){msg("Saving files isn’t available in this view.");return}
+ const vb={width:FW,height:FH},img=new Image();
+ img.onload=()=>{try{const sc=3,cv=document.createElement("canvas");cv.width=vb.width*sc;cv.height=vb.height*sc;const cx=cv.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(img,0,0,cv.width,cv.height);
+  const bin=atob(cv.toDataURL("image/jpeg",.92).split(",")[1]),jpg=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)jpg[i]=bin.charCodeAt(i);
+  const PW=842,PH=595,M=28,k=Math.min((PW-2*M)/vb.width,(PH-2*M)/vb.height),w=vb.width*k,h=vb.height*k,px=(PW-w)/2,py=(PH-h)/2;
+  const enc=t=>new TextEncoder().encode(t),parts=[],offs=[];let len=0;const add=d=>{parts.push(d);len+=d.length};
+  const obj=(n,body)=>{offs[n]=len;add(enc(n+" 0 obj\n"+body+"\nendobj\n"))};
+  add(enc("%PDF-1.4\n"));obj(1,"<< /Type /Catalog /Pages 2 0 R >>");obj(2,"<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+  obj(3,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+  offs[4]=len;add(enc(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`));add(jpg);add(enc("\nendstream\nendobj\n"));
+  const c=`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${px.toFixed(2)} ${py.toFixed(2)} cm /Im0 Do Q`;obj(5,`<< /Length ${c.length} >>\nstream\n${c}\nendstream`);
+  const xr=len;let t="xref\n0 6\n0000000000 65535 f \n";for(let i=1;i<=5;i++)t+=String(offs[i]).padStart(10,"0")+" 00000 n \n";
+  add(enc(t+`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`));
+  const pdf=new Uint8Array(len);let o=0;parts.forEach(p=>{pdf.set(p,o);o+=p.length});out(slug()+".pdf",pdf)}catch(e){msg("Couldn’t make the PDF: "+(e&&e.message||e))}};
+ img.onerror=()=>msg("Couldn’t render the drawing for the PDF.");
+ img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(cleanSvg())};
+$("xjson").onclick=()=>out(slug()+".json",JSON.stringify(st,null,1));
+$("xload").onclick=()=>$("file").click();
+$("file").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+ r.onload=()=>{try{const p=JSON.parse(r.result);if(!p||!Array.isArray(p.segs))throw 0;
+  p.segs.forEach((s,i)=>{if(!DIRS[s.d])s.d="up";s.l=+s.l||0;s.dn=+s.dn||100;s.s=SUP.includes(s.s)?s.s:"";s.f=Number.isInteger(s.f)?s.f:i});
+  st={title:p.title||"",sel:0,segs:p.segs,tb:p.tb||{no:"",rev:"",by:"",date:""},tbl:Array.isArray(p.tbl)?p.tbl:[],tt:"",tabs:Array.isArray(p.tabs)?p.tabs:[],meas:Array.isArray(p.meas)?p.meas:[],ann:Array.isArray(p.ann)?p.ann:[],lm:p.lm||"seg",pn:!!p.pn,pl:!!p.pl};undoS=[];redoS=[];cur=null;fixLive();sync();all();msg("Project loaded.")}catch(x){msg("That file isn’t a valid project file.")}};
+ r.readAsText(f);e.target.value=""};
+
+let TF={ox:0,oy:0,sc:1},view={z:1,x:0,y:0},FULL=false,FW=900,FH=620,tool=null,pend=null,panMoved=false,cur=null,undoS=[],redoS=[],lastT=0,pn=null;
+const hintT="Scroll to zoom, drag the background to pan. Ctrl+Z undoes, Ctrl+Y redoes.",svgEl=$("svg");
+const snap=()=>JSON.stringify(st,(k,v)=>k==="pt"||k==="sel"?undefined:v);
+function histPush(f){const j=snap();if(cur===null){cur=j;updUndo();return}if(j===cur)return;const t=Date.now();if(f||t-lastT>800||!undoS.length){undoS.push(cur);if(undoS.length>300)undoS.shift()}cur=j;lastT=t;redoS=[];updUndo()}
+function updUndo(){$("bundo").disabled=!undoS.length;$("bredo").disabled=!redoS.length}
+function restore(j){const sl=st.sel|0;st=JSON.parse(j);st.tb=st.tb||{no:"",rev:"",by:"",date:""};st.tabs=st.tabs||[];st.meas=st.meas||[];st.ann=st.ann||[];st.sel=Math.max(0,Math.min(sl,st.segs.length-1));cur=j;lastT=0;pend=null;sync();all();updUndo()}
+function undo(){if(!undoS.length)return;redoS.push(cur);restore(undoS.pop())}
+function redo(){if(!redoS.length)return;undoS.push(cur);restore(redoS.pop())}
+$("bundo").onclick=undo;$("bredo").onclick=redo;
+window.addEventListener("keydown",e=>{if(e.key==="Escape"){const a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="SELECT"||a.tagName==="TEXTAREA"))a.blur();if(tool)setTool(null);pend=null;msel=null;selUI();desel=true;st.pt=undefined;tableHTML();draw();ptUI();return}if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();if(k!=="z"&&k!=="y")return;const g=e.target;if(g&&g.tagName==="INPUT"&&(g.type==="text"||!g.type)&&g.value)return;e.preventDefault();if(k==="y"||e.shiftKey)redo();else undo()});
+function mapNodes(fn){st.meas=(st.meas||[]).map(m=>({...m,a:fn(m.a),b:fn(m.b)})).filter(m=>m.a>=0&&m.b>=0&&m.a!==m.b)}
+function withFull(fn){const ms=msel;msel=null;FULL=true;draw();try{return fn()}finally{FULL=false;msel=ms;draw()}}
+function runInfo(i){const g=st.segs,s=g[i];if(i>0&&s.f===i&&g[i-1].d===s.d)return null;let j=i,tot=s.l;while(j+1<g.length&&g[j+1].f===j+1&&g[j+1].d===g[j].d){j++;tot+=g[j].l}return{end:j+1,tot:Math.round(tot*1000)/1000}}
+function mInfo(m){const N=nodes(),a=N[m.a],b=N[m.b];if(!a||!b)return{d:0,p:null,c:"",multi:false};const e=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],r=x=>Math.round(x*1000)/1000;
+ const up=n=>{const o={};let k=n,L=0;o[k]=0;while(k>0){const s=st.segs[k-1];L+=s.l;k=Math.min(s.f|0,k-1);o[k]=L}return o},ua=up(m.a),ub=up(m.b);let p=null;if(m.b in ua)p=ua[m.b];else if(m.a in ub)p=ub[m.a];
+ const c=["E","N","Up"].map((n,i)=>Math.abs(e[i])>1e-9?n+" "+fmt(e[i]):"").filter(Boolean);return{d:r(Math.hypot(...e)),p:p===null?null:r(p),c:c.join(", "),multi:c.length>1}}
+function annSVG(P,N){let s="";const DG="#16a34a",hl=(x,y,c,t,fs,fw,an,ex)=>`<text x="${x}" y="${y}" text-anchor="${an||"middle"}" font-size="${fs||11}" font-weight="${fw||700}" fill="${c}" stroke="var(--panel)" stroke-width="4" paint-order="stroke" ${ex||""}>${esc(t)}</text>`;
+ st.meas.forEach((m,mi)=>{if(m.h||m.a>=N.length||m.b>=N.length)return;const GC=m.c||DG,A=P(m.a),B=P(m.b),dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy),u=L>1?[dx/L,dy/L]:[1,0],n=[-u[1],u[0]],o=m.o===undefined?28:+m.o,vx=m.ox===undefined?n[0]*o:+m.ox,vy=m.oy===undefined?n[1]*o:+m.oy,vl=Math.hypot(vx,vy)||1,i=mInfo(m),a=[A[0]+vx,A[1]+vy],b=[B[0]+vx,B[1]+vy],tk=p=>`<line x1="${p[0]-u[0]*5-n[0]*5}" y1="${p[1]-u[1]*5-n[1]*5}" x2="${p[0]+u[0]*5+n[0]*5}" y2="${p[1]+u[1]*5+n[1]*5}"/>`,ex=(p,q)=>`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]+vx/vl*4}" y2="${q[1]+vy/vl*4}" stroke-dasharray="3 3"/>`;
+  s+=`<g stroke="${GC}" stroke-width="1.3" fill="none">${ex(A,a)}${ex(B,b)}<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke-width="1.7"/>${tk(a)}${tk(b)}</g>`;
+  const MI=`data-mi="${mi}" data-ax="${A[0]}" data-ay="${A[1]}" data-vx="${vx}" data-vy="${vy}" style="cursor:move"`;if(mi===msel)s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${GC}" stroke-opacity=".28" stroke-width="11" stroke-linecap="round"/>`;s+=`<line ${MI} x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="transparent" stroke-width="14"/>`;const cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2;s+=hl(cx,cy+4,GC,fmt(i.d)+" m",11,700,"middle",MI);
+  if(i.p!==null&&Math.abs(i.p-i.d)>.0005)s+=hl(cx,cy+17,GC,"("+fmt(i.p)+" m along pipe)",10,600);else if(i.multi)s+=hl(cx,cy+17,GC,i.c,10,600)});
+ if(tool==="meas"&&pend!==null&&pend<N.length){const q=P(pend);s+=`<circle cx="${q[0]}" cy="${q[1]}" r="12" fill="none" stroke="${DG}" stroke-width="2" stroke-dasharray="3 2"/>`}
+ st.ann.forEach(a=>{const x=TF.ox+a.x*TF.sc,y=TF.oy+a.y*TF.sc,c=a.c||"#d97706";if(a.k==="text"){s+=hl(x,y,c,a.t||"",13,600);return}
+  const g=(a.a||0)*Math.PI/180,co=Math.cos(g),si=Math.sin(g),l=a.l||70,tx=x-co*l,ty=y-si*l,h=[-.45,.45].map(d=>[x-11*Math.cos(g+d),y-11*Math.sin(g+d)]);
+  s+=`<g stroke="${c}" stroke-width="2" fill="${c}"><line x1="${tx}" y1="${ty}" x2="${x}" y2="${y}"/><polygon points="${x},${y} ${h[0][0]},${h[0][1]} ${h[1][0]},${h[1][1]}" stroke="none"/></g>`;
+  if(a.t)s+=hl(tx-co*6,ty-si*6+(si>.5?-2:si<-.5?11:4),c,a.t,12,600,co>.3?"end":co<-.3?"start":"middle")});
+ return s}
+function annHTML(){let h="";st.meas.forEach((m,i)=>{const r=mInfo(m);h+=`<div class="row"><span style="flex:1;font-size:13px">Pt ${m.a} → Pt ${m.b}: <b>${fmt(r.d)} m</b>${r.p!==null&&Math.abs(r.p-r.d)>.0005?` <span style="color:var(--mute)">(${fmt(r.p)} m along pipe)</span>`:""}</span><input type="color" data-mc="${i}" value="${m.c||"#16a34a"}" title="Colour" style="flex:0 0 40px;padding:1px"><button data-mh="${i}">${m.h?"Show":"Hide"}</button><button data-ad="m${i}" title="Delete">×</button></div>`});
+ st.ann.forEach((a,i)=>{h+=`<div class="row"><input data-at="${i}" placeholder="${a.k==="arrow"?"Arrow label (optional)":"Text"}" value="${esc(a.t||"")}"><input type="color" data-ac="${i}" value="${a.c||"#d97706"}" title="Colour" style="flex:0 0 40px;padding:1px">${a.k==="arrow"?`<input type="number" data-al="${i}" title="Arrow length (px)" value="${a.l}" style="flex:0 0 62px"><input type="number" data-aa="${i}" title="Angle (0 = points right, 90 = points down)" value="${a.a}" style="flex:0 0 62px">`:""}<button data-ad="a${i}" title="Delete">×</button></div>`});
+ $("ann").innerHTML=h||'<div class="hint">Nothing yet. Use Measure, Arrow or Text above the drawing.</div>';selUI()}
+$("ann").addEventListener("input",e=>{const t=e.target,d=t.dataset;if(d.at!==undefined)st.ann[+d.at].t=t.value;else if(d.ac!==undefined)st.ann[+d.ac].c=t.value;else if(d.al!==undefined)st.ann[+d.al].l=Math.max(5,+t.value||5);else if(d.aa!==undefined)st.ann[+d.aa].a=+t.value||0;else if(d.am!==undefined)st.meas[+d.am].o=+t.value||0;else if(d.mc!==undefined)st.meas[+d.mc].c=t.value;else return;draw();save()});
+$("ann").addEventListener("click",e=>{const d=e.target.dataset;if(d.mh!==undefined){st.meas[+d.mh].h=!st.meas[+d.mh].h;all();return}const x=d.ad;if(x===undefined)return;if(x[0]==="m")msel=null;(x[0]==="m"?st.meas:st.ann).splice(+x.slice(1),1);all()});
+function setTool(t){tool=tool===t?null:t;pend=null;[["tmeas","meas"],["tarr","arrow"],["ttxt","text"]].forEach(a=>$(a[0]).classList.toggle("act",a[1]===tool));svgEl.style.cursor=tool?"crosshair":"";$("tmsg").textContent=tool==="meas"?"Click the first point, then the second point. Esc cancels.":tool==="arrow"?"Click the drawing where the arrow should point. Esc cancels.":tool==="text"?"Click the drawing to place the text. Esc cancels.":hintT;draw()}
+$("tmeas").onclick=()=>setTool("meas");$("tarr").onclick=()=>setTool("arrow");$("ttxt").onclick=()=>setTool("text");$("tmsg").textContent=hintT;
+svgEl.addEventListener("click",e=>{if(panMoved){panMoved=false;return}if(selJust){selJust=false;return}const dd=e.target.dataset||{};if(dd.hl!==undefined&&!tool){if(lbMoved){lbMoved=false;return}st.segs[+dd.hl].hl=true;all();return}if(!tool&&msel!==null&&dd.mi===undefined){msel=null;selUI();draw()}const dn=e.target.dataset&&e.target.dataset.n;
+ if(tool==="meas"){if(dn===undefined)return;const n=+dn;if(pend===null){pend=n;draw();$("tmsg").textContent="Now click the second point."}else if(n!==pend){st.meas.push({a:pend,b:n,o:28});setTool(null);all()}return}
+ if(tool==="arrow"||tool==="text"){const p=pt(e),k=tool;st.ann.push({k:k,x:(p[0]-TF.ox)/TF.sc,y:(p[1]-TF.oy)/TF.sc,a:45,l:70,c:"#d97706",t:k==="text"?"Label":""});setTool(null);all();const f=document.querySelector('#ann [data-at="'+(st.ann.length-1)+'"]');if(f){f.focus();f.select()}}});
+function zoomAt(cx,cy,f){const r=svgEl.getBoundingClientRect(),fx=(cx-r.left)/r.width,fy=(cy-r.top)/r.height,px=view.x+fx*FW/view.z,py=view.y+fy*FH/view.z,z=Math.min(12,Math.max(.3,view.z*f));view.x=px-fx*FW/z;view.y=py-fy*FH/z;view.z=z;draw()}
+svgEl.addEventListener("wheel",e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY<0?1.15:1/1.15)},{passive:false});
+const mid=f=>{const r=svgEl.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,f)};
+$("zin").onclick=()=>mid(1.25);$("zout").onclick=()=>mid(.8);$("zfit").onclick=()=>{view={z:1,x:0,y:0};draw()};
+svgEl.addEventListener("pointerdown",e=>{panMoved=false;if(e.pointerType==="mouse"&&e.button!==0)return;const t=e.target;if(t.closest&&t.closest("[data-tab]"))return;if(t.dataset&&(t.dataset.n!==undefined||t.dataset.i!==undefined||t.dataset.mi!==undefined||t.dataset.lb!==undefined))return;pn={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y}});
+window.addEventListener("pointermove",e=>{if(!pn)return;const r=svgEl.getBoundingClientRect(),dx=e.clientX-pn.x,dy=e.clientY-pn.y;if(!panMoved&&Math.hypot(dx,dy)<4)return;panMoved=true;view.x=pn.vx-dx/r.width*FW/view.z;view.y=pn.vy-dy/r.height*FH/view.z;draw()});
+window.addEventListener("pointerup",()=>{pn=null});
+$("lm").onchange=e=>{st.lm=e.target.value;draw();save(1)};
+
+
+let msel=null,md=null,selJust=false,desel=false;
+function selUI(){const m=msel!==null?st.meas[msel]:null;if(!m)msel=null;$("msel").style.display=m?"flex":"none";if(m)$("mcol").value=m.c||"#16a34a"}
+svgEl.addEventListener("pointerdown",e=>{selJust=false;const d=e.target.dataset;if(tool||!d||d.mi===undefined)return;msel=+d.mi;selJust=true;const q=pt(e);md={i:msel,px:q[0],py:q[1],vx:+d.vx,vy:+d.vy,moved:false};selUI();draw();e.preventDefault()});
+window.addEventListener("pointermove",e=>{if(!md)return;const m=st.meas[md.i];if(!m)return;const p=pt(e),x=Math.round(md.vx+p[0]-md.px),y=Math.round(md.vy+p[1]-md.py);if(x!==m.ox||y!==m.oy){m.ox=x;m.oy=y;md.moved=true;draw()}});
+window.addEventListener("pointerup",()=>{if(md){const mv=md.moved;md=null;if(mv)all()}});
+$("mcol").oninput=e=>{if(msel!==null){st.meas[msel].c=e.target.value;draw();save()}};
+$("mhide").onclick=()=>{if(msel!==null){st.meas[msel].h=true;msel=null;all()}};
+$("mdel").onclick=()=>{if(msel!==null){st.meas.splice(msel,1);msel=null;all()}};
+$("lshow").onclick=()=>{st.segs.forEach(s=>{delete s.hl;delete s.lx;delete s.ly});all()};
+window.addEventListener("keydown",e=>{if(msel===null||(e.key!=="Delete"&&e.key!=="Backspace"))return;const g=e.target&&e.target.tagName;if(g==="INPUT"||g==="SELECT"||g==="TEXTAREA")return;e.preventDefault();$("mdel").click()});
+
+
+let lbd=null,lbMoved=false;
+svgEl.addEventListener("pointerdown",e=>{lbMoved=false;const d=e.target.dataset;if(tool||!d||d.lb===undefined)return;const q=pt(e);lbd={i:+d.lb,px:q[0],py:q[1],vx:+d.lx,vy:+d.ly,moved:false}});
+window.addEventListener("pointermove",e=>{if(!lbd)return;const sg=st.segs[lbd.i];if(!sg)return;const p=pt(e),x=Math.round(lbd.vx+p[0]-lbd.px),y=Math.round(lbd.vy+p[1]-lbd.py);if(!lbd.moved&&Math.hypot(x-lbd.vx,y-lbd.vy)<3)return;lbd.moved=true;lbMoved=true;sg.lx=x;sg.ly=y;draw()});
+window.addEventListener("pointerup",()=>{if(lbd){const mv=lbd.moved;lbd=null;if(mv)save(1)}});
+$("pl").onchange=e=>{st.pl=e.target.checked;draw();save(1)};
+$("pn").onchange=e=>{st.pn=e.target.checked;draw();save(1)};
+all();
+sync();try{(window.claude&&claude.use?claude.use("downloads"):Promise.resolve(null)).then(d=>{dl=d;if(!d)["xcsv","xsvg","xjson"].forEach(i=>$(i).style.display="none")}).catch(()=>{})}catch(e){}
+</script>
+</body>
+</html>
