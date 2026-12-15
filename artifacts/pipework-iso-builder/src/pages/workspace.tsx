@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FileDown, FileJson, FileSpreadsheet, FileText, FolderOpen, Image as ImageIcon, Moon, Sun, Check, AlertTriangle } from "lucide-react";
 import { useIsoStore } from "@/hooks/use-iso-store";
-import { fromProjectJson, fmt, takeoff } from "@/lib/iso-engine";
+import { fromProjectJson, fmtMm, takeoff } from "@/lib/iso-engine";
 import { exportFile } from "@/lib/iso-exports";
 import { cn } from "@/lib/utils";
 import { CommandBar, DrawingCanvas } from "@/components/iso/DrawingCanvas";
@@ -114,7 +114,7 @@ export default function Workspace() {
         </div>
         <div className="hidden items-center gap-4 border-l border-border pl-4 font-mono text-[11.5px] md:flex">
           <span><span className="text-muted-foreground">SEG</span> {st.segs.length}</span>
-          <span><span className="text-muted-foreground">PIPE</span> {fmt(t.tot)} m</span>
+          <span><span className="text-muted-foreground">PIPE</span> {fmtMm(t.tot)} mm</span>
           <span className="max-w-[220px] truncate"><span className="text-muted-foreground">DWG</span> {st.tb.no || "—"}{st.tb.rev ? ` / ${st.tb.rev}` : ""}</span>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-1.5">

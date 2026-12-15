@@ -1,4 +1,4 @@
-import type { AnnFont, Cell, DirKey, DrawTable, IsoState, Layout, Meas, Seg } from "./iso-types";
+import type { AnnFont, Cell, DirKey, DrawTable, Fitting, IsoState, Layout, Meas, Seg } from "./iso-types";
 
 export const ANN_FONTS: Record<AnnFont, { label: string; stack: string }> = {
   sans: { label: "IBM Plex Sans", stack: "'IBM Plex Sans', Arial, Helvetica, sans-serif" },
@@ -37,6 +37,7 @@ export const ISO_T = Math.tan(Math.PI / 6);
 export const ISO_S = Math.sin(Math.PI / 6);
 
 export const fmt = (n: number) => (Math.round(n * 1000) / 1000).toString();
+export const fmtMm = (m: number) => fmt(m * 1000);
 export const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
 export const letterFor = (dn: number) => LET[dn] || "DN" + dn + "-";
@@ -47,7 +48,7 @@ export function gapCode(s: Seg): string {
 }
 
 export function emptyState(): IsoState {
-  return { title: "", sel: 0, segs: [], tb: { no: "", rev: "", by: "", date: "" }, tbl: [], tt: "", tabs: [], meas: [], ann: [], lm: "seg", pn: false, pl: true };
+  return { title: "", sel: 0, segs: [], fittings: [], tb: { no: "", rev: "", by: "", date: "" }, tbl: [], tt: "", tabs: [], meas: [], ann: [], lm: "seg", pn: false, pl: true };
 }
 
 export function fixLive(st: IsoState) {
@@ -70,6 +71,9 @@ export function hydrate(raw: Partial<IsoState>): IsoState {
   st.tabs = Array.isArray(st.tabs) ? st.tabs : [];
   st.meas = Array.isArray(st.meas) ? st.meas : [];
   st.ann = Array.isArray(st.ann) ? st.ann : [];
+  st.fittings = (Array.isArray(st.fittings) ? st.fittings : [])
+    .filter((f) => f && (f.type === "flange" || f.type === "valve") && Number.isInteger(f.node) && f.node > 0 && f.node <= st.segs.length)
+    .map((f) => ({ ...f, dn: +f.dn || 100 }));
   fixLive(st);
   if (st.tbl.length) {
     st.tabs.push({ t: st.tt || "Design criteria", x: 620, y: 60, cw: 110, rows: st.tbl.map((r) => [r.k, r.v]) });
@@ -107,6 +111,7 @@ export function fromProjectJson(text: string): IsoState {
     title: p.title || "",
     sel: 0,
     segs: p.segs,
+    fittings: Array.isArray(p.fittings) ? p.fittings : [],
     tb: p.tb || { no: "", rev: "", by: "", date: "" },
     tbl: Array.isArray(p.tbl) ? p.tbl : [],
     tt: "",
@@ -139,11 +144,22 @@ export function activePoint(st: IsoState): number {
 
 export interface ParseResult {
   segs: Seg[];
+  fitting?: Fitting;
   error: string | null;
 }
 
 export function parseCommand(st: IsoState, t: string, defaultSupport = ""): ParseResult {
-  const re = /from\s*(\d+)|(up|down|left|right|back|forward|fwd|u|d|l|r|b|f)\s*(\d*\.?\d+)\s*(?:m\b)?((?:\s*(?:@\s*\d+|[x×*]\s*\d+|[abc](?:0|5|10)\b|s(?:0|5|10)\b|anchor\b))*)|(;)/gi;
+  const fittingCommand = t.trim().match(/^add\s+(flange|valve)$/i);
+  if (fittingCommand) {
+    const selected = st.segs[st.sel];
+    if (!selected) return { segs: [], error: "Select a pipe segment before adding a fitting." };
+    return {
+      segs: [],
+      fitting: { type: fittingCommand[1].toLowerCase() as Fitting["type"], node: st.sel + 1, dn: selected.dn },
+      error: null,
+    };
+  }
+  const re = /from\s*(\d+)|(up|down|left|right|back|forward|fwd|u|d|l|r|b|f)\s*(\d*\.?\d+)\s*(mm|m)?((?:\s*(?:@\s*\d+|[x×*]\s*\d+|[abc](?:0|5|10)\b|s(?:0|5|10)\b|anchor\b))*)|(;)/gi;
   const n = st.segs.length;
   const cs = st.segs[st.sel];
   const start = activePoint(st);
@@ -154,7 +170,7 @@ export function parseCommand(st: IsoState, t: string, defaultSupport = ""): Pars
   let m: RegExpExecArray | null;
   while ((m = re.exec(t))) {
     leftover = leftover.slice(0, m.index) + " ".repeat(m[0].length) + leftover.slice(m.index + m[0].length);
-    if (m[5]) {
+    if (m[6]) {
       cur = Math.min(start, n + out.length);
       continue;
     }
@@ -164,7 +180,7 @@ export function parseCommand(st: IsoState, t: string, defaultSupport = ""): Pars
     }
     let k = m[2].toLowerCase();
     k = ALIAS[k] || k;
-    const md = m[4] || "";
+    const md = m[5] || "";
     const dm = md.match(/@\s*(\d+)/);
     const rm = md.match(/[x×*]\s*(\d+)/);
     const cm = md.match(/\b([abc])(0|5|10)\b/i);
@@ -181,7 +197,8 @@ export function parseCommand(st: IsoState, t: string, defaultSupport = ""): Pars
     if (dm) dn = +dm[1];
     const rep = rm ? Math.min(Math.max(+rm[1], 1), 200) : 1;
     for (let r = 0; r < rep; r++) {
-      out.push({ d: k as DirKey, l: r3(+m[3]), dn, s: sup, f: cur });
+      const length = +m[3] * (m[4]?.toLowerCase() === "mm" ? 0.001 : 1);
+      out.push({ d: k as DirKey, l: r3(length), dn, s: sup, f: cur });
       cur = n + out.length;
     }
   }
@@ -190,9 +207,9 @@ export function parseCommand(st: IsoState, t: string, defaultSupport = ""): Pars
     .split(/[,\s]+/)
     .map((x) => x.trim())
     .filter(Boolean);
-  if (!t.trim()) return { segs: [], error: "Type a move first, e.g. up 5, right 10 @80" };
+  if (!t.trim()) return { segs: [], error: 'Type a move such as "up 5000mm", or add a fitting with "add flange" or "add valve".' };
   if (bad.length) {
-    return { segs: [], error: `Could not read "${bad.slice(0, 3).join(" ")}". Use a direction then metres, e.g. "left 2.5" or "from 3 up 4 @65".` };
+    return { segs: [], error: `Could not read "${bad.slice(0, 3).join(" ")}". Use a direction then a length in mm or m, e.g. "left 2500mm" or "from 3 up 4m @65".` };
   }
   if (!out.length) return { segs: [], error: "No moves found. Add a direction and a length, e.g. forward 5." };
   return { segs: out, error: null };
@@ -200,6 +217,7 @@ export function parseCommand(st: IsoState, t: string, defaultSupport = ""): Pars
 
 export function mapNodes(st: IsoState, fn: (n: number) => number) {
   st.meas = (st.meas || []).map((m) => ({ ...m, a: fn(m.a), b: fn(m.b) })).filter((m) => m.a >= 0 && m.b >= 0 && m.a !== m.b);
+  st.fittings = (st.fittings || []).map((f) => ({ ...f, node: fn(f.node) })).filter((f) => f.node > 0);
 }
 
 export function insertAfter(st: IsoState, i: number, seg: Seg) {
@@ -320,7 +338,7 @@ export function measInfo(st: IsoState, m: Meas, N = nodes(st)): MeasInfo {
       break;
     }
   }
-  const c = ["E", "N", "Up"].map((nm, i) => (Math.abs(e[i]) > 1e-9 ? nm + " " + fmt(e[i]) : "")).filter(Boolean);
+  const c = ["E", "N", "Up"].map((nm, i) => (Math.abs(e[i]) > 1e-9 ? nm + " " + fmtMm(e[i]) + " mm" : "")).filter(Boolean);
   return { d: r3(Math.hypot(e[0], e[1], e[2])), p: p === null ? null : r3(p), c: c.join(", "), multi: c.length > 1 };
 }
 
@@ -359,14 +377,19 @@ export const rowsOf = (st: IsoState, b: DrawTable) => (b.live ? liveRows(st) : b
 export function takeoff(st: IsoState) {
   const by: Record<number, number> = {};
   const sup: Record<string, number> = {};
+  const fittings: Record<string, number> = {};
   let tot = 0;
   st.segs.forEach((s) => {
     by[s.dn] = (by[s.dn] || 0) + s.l;
     tot += s.l;
     if (s.s) sup[s.s] = (sup[s.s] || 0) + 1;
   });
+  (st.fittings || []).forEach((f) => {
+    const k = `${f.type === "flange" ? "Flange" : "Valve"} DN${f.dn}`;
+    fittings[k] = (fittings[k] || 0) + 1;
+  });
   const dns = Object.keys(by).map(Number).sort((a, b) => a - b);
-  return { by, sup, tot, dns };
+  return { by, sup, fittings, tot, dns };
 }
 
 export const proj = (p: [number, number, number]): [number, number] => [(p[0] - p[1]) * ISO_C, -((p[0] + p[1]) * ISO_S + p[2])];

@@ -1,5 +1,5 @@
 import type { IsoState } from "@/lib/iso-types";
-import { GAP_ROWS, fmt, gapCounts, gapDns, letterFor, takeoff } from "@/lib/iso-engine";
+import { GAP_ROWS, fmtMm, gapCounts, gapDns, letterFor, takeoff } from "@/lib/iso-engine";
 
 export function TakeoffPanels({ st }: { st: IsoState }) {
   const t = takeoff(st);
@@ -21,12 +21,12 @@ export function TakeoffPanels({ st }: { st: IsoState }) {
                       <div className="h-1 rounded-full bg-[color:var(--iso-pipe)] transition-[width] duration-300" style={{ width: `${(t.by[d] / maxL) * 100}%` }} />
                     </div>
                   </td>
-                  <td className="py-1.5 text-right font-mono" data-testid={`text-takeoff-dn${d}`}>{fmt(t.by[d])} m</td>
+                  <td className="py-1.5 text-right font-mono" data-testid={`text-takeoff-dn${d}`}>{fmtMm(t.by[d])} mm</td>
                 </tr>
               ))}
               <tr className="border-b-2 border-foreground/70 font-semibold">
                 <td className="py-2">Total pipe</td>
-                <td className="py-2 text-right font-mono" data-testid="text-takeoff-total">{fmt(t.tot)} m</td>
+                <td className="py-2 text-right font-mono" data-testid="text-takeoff-total">{fmtMm(t.tot)} mm</td>
               </tr>
               {Object.keys(t.sup).map((k) => (
                 <tr key={k} className="border-b border-border/70 last:border-0">
@@ -34,10 +34,16 @@ export function TakeoffPanels({ st }: { st: IsoState }) {
                   <td className="py-1.5 text-right font-mono">{t.sup[k]}</td>
                 </tr>
               ))}
+              {Object.keys(t.fittings).sort().map((k) => (
+                <tr key={k} className="border-b border-border/70 last:border-0">
+                  <td className="py-1.5">{k}</td>
+                  <td className="py-1.5 text-right font-mono">{t.fittings[k]}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         ) : (
-          <p className="text-[12px] text-muted-foreground">Pipe lengths per DN and support counts appear as you draw.</p>
+          <p className="text-[12px] text-muted-foreground">Pipe lengths, support counts and fitting quantities appear as you draw.</p>
         )}
       </div>
       <div className="rounded-lg border border-border bg-card p-4" data-testid="panel-gaps">

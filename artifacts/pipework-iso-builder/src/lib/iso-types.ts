@@ -11,6 +11,12 @@ export interface Seg {
   ly?: number;
 }
 
+export interface Fitting {
+  type: "flange" | "valve";
+  node: number;
+  dn: number;
+}
+
 export interface Meas {
   a: number;
   b: number;
@@ -63,6 +69,7 @@ export interface IsoState {
   title: string;
   sel: number;
   segs: Seg[];
+  fittings?: Fitting[];
   tb: TitleBlock;
   tbl: { k: string; v: string }[];
   tt: string;
