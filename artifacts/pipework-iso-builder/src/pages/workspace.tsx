@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { FileDown, FileJson, FileSpreadsheet, FileText, FolderOpen, Image as ImageIcon, Moon, Sun, Check, AlertTriangle } from "lucide-react";
 import { useIsoStore } from "@/hooks/use-iso-store";
-import { fromProjectJson, fmtMm, takeoff } from "@/lib/iso-engine";
+import { fromProjectJson, fmt, takeoff } from "@/lib/iso-engine";
 import { exportFile } from "@/lib/iso-exports";
 import { cn } from "@/lib/utils";
 import { CommandBar, DrawingCanvas } from "@/components/iso/DrawingCanvas";
 import { SegmentsTable } from "@/components/iso/SegmentsTable";
-import { AnnotationsPanel, TablesPanel, TitleBlockPanel } from "@/components/iso/SidePanels";
+import { AnnotationsPanel, ComponentsPanel, TablesPanel, TitleBlockPanel } from "@/components/iso/SidePanels";
 import { TakeoffPanels } from "@/components/iso/TakeoffPanels";
 
-type Tab = "segments" | "annotate" | "sheet";
+type Tab = "segments" | "components" | "annotate" | "sheet";
 
 function useTheme() {
   const [dark, setDark] = useState(() => {
@@ -90,6 +90,7 @@ export default function Workspace() {
   const t = takeoff(st);
   const tabs: [Tab, string, number | null][] = [
     ["segments", "Segments", st.segs.length],
+    ["components", "Components", (st.fittings || []).length],
     ["annotate", "Annotate", st.meas.length + st.ann.length],
     ["sheet", "Sheet", st.tabs.length || null],
   ];
@@ -114,7 +115,7 @@ export default function Workspace() {
         </div>
         <div className="hidden items-center gap-4 border-l border-border pl-4 font-mono text-[11.5px] md:flex">
           <span><span className="text-muted-foreground">SEG</span> {st.segs.length}</span>
-          <span><span className="text-muted-foreground">PIPE</span> {fmtMm(t.tot)} mm</span>
+          <span><span className="text-muted-foreground">PIPE</span> {fmt(t.tot)} m</span>
           <span className="max-w-[220px] truncate"><span className="text-muted-foreground">DWG</span> {st.tb.no || "—"}{st.tb.rev ? ` / ${st.tb.rev}` : ""}</span>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
@@ -154,6 +155,7 @@ export default function Workspace() {
           </nav>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {tab === "segments" && <SegmentsTable store={store} />}
+            {tab === "components" && <ComponentsPanel store={store} />}
             {tab === "annotate" && <AnnotationsPanel store={store} />}
             {tab === "sheet" && (
               <>

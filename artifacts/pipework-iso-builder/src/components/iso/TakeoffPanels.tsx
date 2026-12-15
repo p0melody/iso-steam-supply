@@ -1,5 +1,5 @@
 import type { IsoState } from "@/lib/iso-types";
-import { GAP_ROWS, fmtMm, gapCounts, gapDns, letterFor, takeoff } from "@/lib/iso-engine";
+import { GAP_ROWS, fmt, gapCounts, gapDns, letterFor, takeoff } from "@/lib/iso-engine";
 
 export function TakeoffPanels({ st }: { st: IsoState }) {
   const t = takeoff(st);
@@ -10,7 +10,7 @@ export function TakeoffPanels({ st }: { st: IsoState }) {
     <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
       <div className="rounded-lg border border-border bg-card p-4" data-testid="panel-takeoff">
         <h2 className="panel-h mb-3">Take-off</h2>
-        {t.dns.length ? (
+        {t.dns.length || Object.keys(t.sup).length || Object.keys(t.fittings).length ? (
           <table className="w-full text-[12.5px]">
             <tbody>
               {t.dns.map((d) => (
@@ -21,12 +21,12 @@ export function TakeoffPanels({ st }: { st: IsoState }) {
                       <div className="h-1 rounded-full bg-[color:var(--iso-pipe)] transition-[width] duration-300" style={{ width: `${(t.by[d] / maxL) * 100}%` }} />
                     </div>
                   </td>
-                  <td className="py-1.5 text-right font-mono" data-testid={`text-takeoff-dn${d}`}>{fmtMm(t.by[d])} mm</td>
+                  <td className="py-1.5 text-right font-mono" data-testid={`text-takeoff-dn${d}`}>{fmt(t.by[d])} m</td>
                 </tr>
               ))}
               <tr className="border-b-2 border-foreground/70 font-semibold">
                 <td className="py-2">Total pipe</td>
-                <td className="py-2 text-right font-mono" data-testid="text-takeoff-total">{fmtMm(t.tot)} mm</td>
+                <td className="py-2 text-right font-mono" data-testid="text-takeoff-total">{fmt(t.tot)} m</td>
               </tr>
               {Object.keys(t.sup).map((k) => (
                 <tr key={k} className="border-b border-border/70 last:border-0">

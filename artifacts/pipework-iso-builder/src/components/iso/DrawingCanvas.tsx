@@ -55,7 +55,7 @@ export function CommandBar({ store }: { store: IsoStore }) {
           value={q}
           onChange={(e) => { setQ(e.target.value); if (err) setErr(null); }}
           onKeyDown={(e) => { if (e.key === "Enter") submit(); }}
-          placeholder="up 23000mm, left 1000mm, back 2500mm x4 A10"
+          placeholder="up 23, left 1, back 2.5 x4 A10"
           autoComplete="off"
           spellCheck={false}
           className={cn("h-8 min-w-0 flex-1 bg-transparent font-mono text-[13.5px] outline-none placeholder:text-muted-foreground/60", err && "iso-shake text-destructive")}
@@ -80,9 +80,9 @@ export function CommandBar({ store }: { store: IsoStore }) {
         </div>
       ) : (
         <div className="border-t border-border px-3 py-1.5 text-[11.5px] leading-relaxed text-muted-foreground">
-          <span className="font-mono text-foreground/85">up ↑ · down ↓ · left ↙ · right ↗ · back ↖ · forward ↘</span> (u d l r b f fwd) + mm or m ·{" "}
+          <span className="font-mono text-foreground/85">up ↑ · down ↓ · left ↙ · right ↗ · back ↖ · forward ↘</span> (u d l r b f fwd) + metres ·{" "}
           <span className="font-mono text-foreground/85">@80</span> sets DN · <span className="font-mono text-foreground/85">A10 / B5 / C0</span> sets support ·{" "}
-          <span className="font-mono text-foreground/85">;</span> branches from PT {ap} · <span className="font-mono text-foreground/85">add flange</span> / <span className="font-mono text-foreground/85">add valve</span> at selected end
+          <span className="font-mono text-foreground/85">;</span> branches from PT {ap}
         </div>
       )}
     </div>
