@@ -6,10 +6,10 @@ import { exportFile } from "@/lib/iso-exports";
 import { cn } from "@/lib/utils";
 import { CommandBar, DrawingCanvas } from "@/components/iso/DrawingCanvas";
 import { SegmentsTable } from "@/components/iso/SegmentsTable";
-import { AnnotationsPanel, TablesPanel, TitleBlockPanel } from "@/components/iso/SidePanels";
+import { AnnotationsPanel, ComponentsPanel, TablesPanel, TitleBlockPanel } from "@/components/iso/SidePanels";
 import { TakeoffPanels } from "@/components/iso/TakeoffPanels";
 
-type Tab = "segments" | "annotate" | "sheet";
+type Tab = "segments" | "components" | "annotate" | "sheet";
 
 function useTheme() {
   const [dark, setDark] = useState(() => {
@@ -90,6 +90,7 @@ export default function Workspace() {
   const t = takeoff(st);
   const tabs: [Tab, string, number | null][] = [
     ["segments", "Segments", st.segs.length],
+    ["components", "Components", (st.fittings || []).length],
     ["annotate", "Annotate", st.meas.length + st.ann.length],
     ["sheet", "Sheet", st.tabs.length || null],
   ];
@@ -154,6 +155,7 @@ export default function Workspace() {
           </nav>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {tab === "segments" && <SegmentsTable store={store} />}
+            {tab === "components" && <ComponentsPanel store={store} />}
             {tab === "annotate" && <AnnotationsPanel store={store} />}
             {tab === "sheet" && (
               <>

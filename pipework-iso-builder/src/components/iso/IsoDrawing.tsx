@@ -162,6 +162,68 @@ export function IsoDrawing({ st, L, pal, exportMode = false, tool = null, pend =
     );
   });
 
+  const fittingEls: ReactNode[] = (st.fittings || []).map((f, i) => {
+    const segIndex = f.node > 0 ? f.node - 1 : st.segs.findIndex((seg) => seg.f === f.node);
+    const seg = st.segs[segIndex];
+    if (f.node >= L.N.length || (f.category === "valve" && !seg)) return null;
+    const nodePoint = P(f.node);
+    const start = seg ? P(Math.min(seg.f | 0, segIndex)) : nodePoint;
+    const end = seg ? P(segIndex + 1) : nodePoint;
+    const dx = end[0] - start[0], dy = end[1] - start[1];
+    const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+    const length = Math.hypot(dx, dy) || 1;
+    const ux = dx / length, uy = dy / length;
+    const stack = (st.fittings || []).slice(0, i).filter((other) => other.node === f.node).length;
+    const isValve = f.category === "valve";
+    const base = isValve ? [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2] : nodePoint;
+    const x = base[0] - ux * stack * 18;
+    const y = base[1] - uy * stack * 18;
+    const isFlange = f.type.toLowerCase().includes("flange");
+    const isSupport = f.category === "support";
+    const isEquipment = f.category === "equipment";
+    const short = f.type.replace("Reducer ", "RED ").replace("concentric", "CON").replace("eccentric", "ECC").replace("Elbow ", "ELB ").replace("Flange ", "FL ").replace("°", "").slice(0, 5).toUpperCase();
+    return (
+      <g key={`f${i}`} data-testid={exportMode ? undefined : `fitting-${f.type}-${i}`}>
+        <title>{`${f.type} · DN${f.dn}${isValve ? ` · ${f.end || "flanged"}` : ` · PT ${f.node}`}`}</title>
+        <g transform={`translate(${x} ${y}) rotate(${angle})`} fill={pal.paper} stroke={pal.ink} strokeWidth={1.6} strokeLinejoin="round">
+          {isValve ? (
+            <>
+              {(f.end || "flanged") === "flanged" ? (
+                <>
+                  <line x1={-15} y1={-10} x2={-15} y2={10} strokeWidth={2.5} />
+                  <line x1={15} y1={-10} x2={15} y2={10} strokeWidth={2.5} />
+                </>
+              ) : (
+                <>
+                  <line x1={-13} y1={-8} x2={-13} y2={8} strokeDasharray={f.end === "threaded" ? "2 2" : undefined} strokeWidth={f.end === "welded" ? 2.5 : 1.5} />
+                  <line x1={13} y1={-8} x2={13} y2={8} strokeDasharray={f.end === "threaded" ? "2 2" : undefined} strokeWidth={f.end === "welded" ? 2.5 : 1.5} />
+                </>
+              )}
+              <path d="M-12,-8 L0,0 L-12,8 Z M12,-8 L0,0 L12,8 Z" />
+              <line x1={0} y1={0} x2={0} y2={-10} />
+              <circle cx={0} cy={-12} r={2.2} />
+            </>
+          ) : isFlange ? (
+            <>
+              <line x1={-4} y1={-10} x2={-4} y2={10} strokeWidth={2.5} />
+              <line x1={4} y1={-10} x2={4} y2={10} strokeWidth={2.5} />
+            </>
+          ) : isSupport ? (
+            <path d="M0,-7 L8,7 L-8,7 Z" />
+          ) : isEquipment ? (
+            <circle r={8} />
+          ) : (
+            <rect x={-10} y={-7} width={20} height={14} rx={2} />
+          )}
+          {!isValve && !isFlange && <text x={0} y={2.5} textAnchor="middle" fontSize={6.8} fontWeight={700} fill={pal.ink} stroke="none">{short}</text>}
+        </g>
+        <text x={x + 8} y={y - 10} fontSize={9} fontWeight={700} fill={pal.ink} stroke={pal.paper} strokeWidth={3} paintOrder="stroke">
+          {f.type} DN{f.dn}
+        </text>
+      </g>
+    );
+  });
+
   // Measurements
   const N = L.N;
   const measEls: ReactNode[] = [];
@@ -371,6 +433,7 @@ export function IsoDrawing({ st, L, pal, exportMode = false, tool = null, pend =
       <rect x={s0[0] - 5} y={s0[1] - 5} width={10} height={10} fill={pal.dim} />
       {showPn && <text x={s0[0] + 9} y={s0[1] + 16} fontSize={10} fill={pal.mute}>0</text>}
       {markers}
+      {fittingEls}
       <g fontSize={11} fill={pal.ink} transform={`translate(14,${H - 104})`}>
         <rect width={10} height={10} fill={pal.anchor} />
         <text x={16} y={9}>Anchor</text>

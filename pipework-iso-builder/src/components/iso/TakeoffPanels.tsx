@@ -10,7 +10,7 @@ export function TakeoffPanels({ st }: { st: IsoState }) {
     <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
       <div className="rounded-lg border border-border bg-card p-4" data-testid="panel-takeoff">
         <h2 className="panel-h mb-3">Take-off</h2>
-        {t.dns.length ? (
+        {t.dns.length || Object.keys(t.fittings).length ? (
           <table className="w-full text-[12.5px]">
             <tbody>
               {t.dns.map((d) => (
@@ -34,10 +34,16 @@ export function TakeoffPanels({ st }: { st: IsoState }) {
                   <td className="py-1.5 text-right font-mono">{t.sup[k]}</td>
                 </tr>
               ))}
+              {Object.keys(t.fittings).sort().map((k) => (
+                <tr key={k} className="border-b border-border/70 last:border-0">
+                  <td className="py-1.5">{k}</td>
+                  <td className="py-1.5 text-right font-mono">{t.fittings[k]}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         ) : (
-          <p className="text-[12px] text-muted-foreground">Pipe lengths per DN and support counts appear as you draw.</p>
+          <p className="text-[12px] text-muted-foreground">Pipe lengths, support counts and component quantities appear as you draw.</p>
         )}
       </div>
       <div className="rounded-lg border border-border bg-card p-4" data-testid="panel-gaps">

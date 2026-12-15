@@ -33,6 +33,11 @@ export function buildCsv(st: IsoState): string {
   const t = takeoff(st);
   t.dns.forEach((k) => c.push(k + "," + fmt(t.by[k])));
   c.push("Total," + fmt(t.tot));
+  if (Object.keys(t.fittings).length) {
+    c.push("");
+    c.push("Fitting,Qty");
+    Object.keys(t.fittings).sort().forEach((k) => c.push(q(k) + "," + t.fittings[k]));
+  }
   c.push("");
   c.push("Gap code,Qty");
   const cc: Record<string, number> = {};
@@ -193,6 +198,19 @@ export async function buildXlsx(st: IsoState): Promise<Blob> {
     row.getCell(2).alignment = { horizontal: "right" };
     r++;
   });
+  const fittingItems = Object.keys(tk.fittings).sort();
+  if (fittingItems.length) {
+    ws1.getRow(r).getCell(1).value = "Components";
+    ws1.getRow(r).getCell(1).font = { bold: true, size: 11 };
+    r++;
+    fittingItems.forEach((k) => {
+      const row = ws1.getRow(r);
+      row.values = [k, tk.fittings[k]];
+      [1, 2].forEach((ci) => { row.getCell(ci).border = thinBorder; });
+      row.getCell(2).alignment = { horizontal: "right" };
+      r++;
+    });
+  }
 
   // Support Gaps matrix
   const dns = gapDns(st);

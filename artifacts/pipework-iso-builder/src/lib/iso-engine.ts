@@ -156,21 +156,66 @@ export interface ParseResult {
 }
 
 export function parseCommand(st: IsoState, t: string, defaultSupport = ""): ParseResult {
-  const fittingCommand = t.trim().match(/^add\s+(flange|valve)$/i);
-  if (fittingCommand) {
-    const selected = st.segs[st.sel];
-    if (!selected) return { segs: [], error: "Select a pipe segment before adding a fitting." };
-    return {
-      segs: [],
-      fitting: {
-        category: fittingCommand[1].toLowerCase() === "valve" ? "valve" : "fitting",
-        type: fittingCommand[1].toLowerCase() === "valve" ? "Gate" : "Flange WN",
-        node: st.sel + 1,
-        dn: selected.dn,
-        ...(fittingCommand[1].toLowerCase() === "valve" ? { end: "flanged" as const } : {}),
-      },
-      error: null,
+  const componentCommand = t.trim().match(/^add\s+(.+)$/i);
+  if (componentCommand) {
+    const normalize = (s: string) => s.toLowerCase()
+      .replace(/°/g, "")
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+    const name = normalize(componentCommand[1]);
+    const aliases: Record<string, [ComponentCategory, string]> = {
+      tee: ["fitting", "Tee"],
+      flange: ["fitting", "Flange WN"],
+      "flange wn": ["fitting", "Flange WN"],
+      "flange so": ["fitting", "Flange SO"],
+      cap: ["fitting", "Cap"],
+      "elbow 90": ["fitting", "Elbow 90°"],
+      "elbow 45": ["fitting", "Elbow 45°"],
+      "reducer concentric": ["fitting", "Reducer concentric"],
+      "reducer eccentric": ["fitting", "Reducer eccentric"],
+      valve: ["valve", "Gate"],
+      gate: ["valve", "Gate"],
+      globe: ["valve", "Globe"],
+      ball: ["valve", "Ball"],
+      check: ["valve", "Check"],
+      butterfly: ["valve", "Butterfly"],
+      plug: ["valve", "Plug"],
+      needle: ["valve", "Needle"],
+      diaphragm: ["valve", "Diaphragm"],
+      "3 way": ["valve", "3-Way"],
+      "y strainer": ["valve", "Y-Strainer"],
+      control: ["valve", "Control"],
+      relief: ["valve", "Relief"],
+      anchor: ["support", "Anchor"],
+      guide: ["support", "Guide"],
+      "rest shoe": ["support", "Rest shoe"],
+      hanger: ["support", "Hanger"],
+      "spring support": ["support", "Spring support"],
+      "steam trap": ["equipment", "Steam trap"],
+      "flow meter": ["equipment", "Flow meter"],
+      strainer: ["equipment", "Strainer"],
+      pump: ["equipment", "Pump"],
+      "heat exchanger": ["equipment", "Heat exchanger"],
     };
+    const match = aliases[name];
+    if (match) {
+      const node = activePoint(st);
+      const selectedSeg = node > 0 ? st.segs[node - 1] : st.segs.find((seg) => seg.f === node);
+      if (match[0] === "valve" && !selectedSeg) {
+        return { segs: [], error: "Select a pipe segment point before adding a valve." };
+      }
+      return {
+        segs: [],
+        fitting: {
+          category: match[0],
+          type: match[1],
+          node,
+          dn: selectedSeg?.dn || st.segs[st.sel]?.dn || 100,
+          ...(match[0] === "valve" ? { end: "flanged" as const } : {}),
+        },
+        error: null,
+      };
+    }
   }
   const re = /from\s*(\d+)|(up|down|left|right|back|forward|fwd|u|d|l|r|b|f)\s*(\d*\.?\d+)\s*(m)?((?:\s*(?:@\s*\d+|[x×*]\s*\d+|[abc](?:0|5|10)\b|s(?:0|5|10)\b|anchor\b))*)|(;)/gi;
   const n = st.segs.length;
