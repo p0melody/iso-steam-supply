@@ -211,11 +211,56 @@ export function IsoDrawing({ st, L, pal, exportMode = false, tool = null, pend =
           ) : isSupport ? (
             <path d="M0,-7 L8,7 L-8,7 Z" />
           ) : isEquipment ? (
-            <circle r={8} />
+            f.type === "Pump" ? (
+              <>
+                <circle cx={0} cy={0} r={10} />
+                <circle cx={-1} cy={0} r={6.5} fill="none" />
+                <path d="M-1,-6.5 L7,-10 L13,-6 L13,6 L7,10 L-1,6.5 Z" />
+                <line x1={-10} y1={0} x2={-16} y2={0} />
+                <line x1={10} y1={0} x2={16} y2={0} />
+                <path d="M-5,-1 L2,-6 L2,6 Z" fill={pal.ink} stroke="none" />
+              </>
+            ) : f.type === "Flow meter" ? (
+              <>
+                <line x1={-17} y1={0} x2={17} y2={0} />
+                <rect x={-10} y={-8} width={20} height={16} rx={2} />
+                <line x1={-6} y1={5} x2={6} y2={-5} />
+                <path d="M3,-6 L7,-6 L7,-2" fill="none" />
+              </>
+            ) : f.type === "Steam trap" ? (
+              <>
+                <line x1={-17} y1={0} x2={-8} y2={0} />
+                <line x1={8} y1={0} x2={17} y2={0} />
+                <path d="M-8,-7 L8,-7 L12,0 L8,7 L-8,7 Z" />
+                <path d="M-5,-3 C-1,1 1,-1 5,-5" fill="none" />
+                <circle cx={-3} cy={4} r={1.5} fill={pal.ink} stroke="none" />
+              </>
+            ) : f.type === "Strainer" ? (
+              <>
+                <line x1={-17} y1={0} x2={-11} y2={0} />
+                <line x1={11} y1={0} x2={17} y2={0} />
+                <path d="M-11,-8 L11,-8 L7,7 L-7,7 Z" />
+                <line x1={-6} y1={-5} x2={6} y2={-5} />
+                <line x1={-5} y1={-1} x2={5} y2={-1} />
+                <line x1={-4} y1={3} x2={4} y2={3} />
+              </>
+            ) : f.type === "Heat exchanger" ? (
+              <>
+                <line x1={-21} y1={0} x2={-15} y2={0} />
+                <line x1={15} y1={0} x2={21} y2={0} />
+                <rect x={-15} y={-9} width={30} height={18} rx={9} />
+                <line x1={-10} y1={-5} x2={10} y2={5} />
+                <line x1={-10} y1={5} x2={10} y2={-5} />
+                <circle cx={-15} cy={0} r={2} fill={pal.paper} />
+                <circle cx={15} cy={0} r={2} fill={pal.paper} />
+              </>
+            ) : (
+              <circle r={8} />
+            )
           ) : (
             <rect x={-10} y={-7} width={20} height={14} rx={2} />
           )}
-          {!isValve && !isFlange && <text x={0} y={2.5} textAnchor="middle" fontSize={6.8} fontWeight={700} fill={pal.ink} stroke="none">{short}</text>}
+          {!isValve && !isFlange && !isEquipment && <text x={0} y={2.5} textAnchor="middle" fontSize={6.8} fontWeight={700} fill={pal.ink} stroke="none">{short}</text>}
         </g>
         <text x={x + 8} y={y - 10} fontSize={9} fontWeight={700} fill={pal.ink} stroke={pal.paper} strokeWidth={3} paintOrder="stroke">
           {f.type} DN{f.dn}
