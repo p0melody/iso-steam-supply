@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Copy, Eraser, ListPlus, Repeat2, Scissors, Trash2, X } from "lucide-react";
 import type { IsoStore } from "@/hooks/use-iso-store";
-import { DIRS, DIR_KEYS, SIZES, SUP, deleteSeg, deleteSegs, fmt, gapCode, insertAfter, r3, splitSeg } from "@/lib/iso-engine";
+import { DIRS, DIR_KEYS, SIZES, SUP, deleteSeg, deleteSegs, fmtMm, gapCode, insertAfter, r3, splitSeg } from "@/lib/iso-engine";
 import type { DirKey, IsoState } from "@/lib/iso-types";
 import { cn } from "@/lib/utils";
 import { Hint, IconBtn, NumField, Section } from "./fields";
@@ -64,7 +64,7 @@ export function SegmentsTable({ store }: { store: IsoStore }) {
   const [confirm, setConfirm] = useState(false);
   const [splitOpen, setSplitOpen] = useState(false);
   const [splitMode, setSplitMode] = useState<SplitMode>("spacing");
-  const [splitVal, setSplitVal] = useState<number>(3);
+  const [splitVal, setSplitVal] = useState<number>(3000);
   const [splitSup, setSplitSup] = useState<string>("");
   const [fillOpen, setFillOpen] = useState(false);
   const [fillTarget, setFillTarget] = useState<"selected" | "range">("range");
@@ -77,7 +77,7 @@ export function SegmentsTable({ store }: { store: IsoStore }) {
   const activeMulti = ui.multi.filter((i) => i >= 0 && i < st.segs.length);
   const multiSet = activeMulti.length ? new Set(activeMulti) : null;
   const hasMulti = activeMulti.length > 1;
-  const preview = cur ? computeSplitLengths(cur.l, splitMode, splitVal) : [];
+  const preview = cur ? computeSplitLengths(cur.l, splitMode, splitMode === "parts" ? splitVal : splitVal / 1000) : [];
   const runRange = cur ? straightRunRange(st, st.sel) : ([0, 0] as [number, number]);
   const lo = Math.max(1, Math.min(fillFrom, fillTo));
   const hi = Math.min(st.segs.length, Math.max(fillFrom, fillTo));
@@ -224,8 +224,8 @@ export function SegmentsTable({ store }: { store: IsoStore }) {
             onOpenChange={(o) => {
               setSplitOpen(o);
               if (o && cur) {
-                if (splitMode === "at") setSplitVal(r3(cur.l / 2));
-                else if (splitMode === "spacing" && splitVal >= cur.l) setSplitVal(r3(Math.max(0.5, cur.l / 2)));
+                if (splitMode === "at") setSplitVal(Math.max(1, Math.round(cur.l * 500)));
+                else if (splitMode === "spacing" && splitVal >= cur.l * 1000) setSplitVal(Math.max(1, Math.round(cur.l * 500)));
               }
             }}
           >
@@ -241,11 +241,11 @@ export function SegmentsTable({ store }: { store: IsoStore }) {
                 <div className="space-y-2.5">
                   <div className="flex items-baseline justify-between">
                     <span className="font-semibold">Split segment #{st.sel + 1}</span>
-                    <span className="font-mono text-[11px] text-muted-foreground">{fmt(cur.l)} m · {DIRS[cur.d][3]}</span>
+                    <span className="font-mono text-[11px] text-muted-foreground">{fmtMm(cur.l)} mm · {DIRS[cur.d][3]}</span>
                   </div>
                   <div className="grid grid-cols-3 gap-1 rounded-md bg-secondary p-0.5 text-[11px]">
                     {([
-                      ["spacing", "Every X m"],
+                      ["spacing", "Every X mm"],
                       ["parts", "Equal parts"],
                       ["at", "At distance"],
                     ] as [SplitMode, string][]).map(([m, label]) => (
@@ -255,8 +255,8 @@ export function SegmentsTable({ store }: { store: IsoStore }) {
                         onClick={() => {
                           setSplitMode(m);
                           if (m === "parts") setSplitVal(2);
-                          else if (m === "at") setSplitVal(r3(cur.l / 2));
-                          else setSplitVal(Math.min(3, r3(cur.l / 2)) || 1);
+                          else if (m === "at") setSplitVal(Math.max(1, Math.round(cur.l * 500)));
+                          else setSplitVal(Math.min(3000, Math.max(1, Math.round(cur.l * 500))));
                         }}
                         className={cn("rounded px-1.5 py-1 font-medium transition-colors", splitMode === m ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground")}
                       >
@@ -266,12 +266,12 @@ export function SegmentsTable({ store }: { store: IsoStore }) {
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <label className="text-muted-foreground">
-                      {splitMode === "spacing" ? "Spacing (m)" : splitMode === "parts" ? "Number of parts" : "Cut at (m from start)"}
+                      {splitMode === "spacing" ? "Spacing (mm)" : splitMode === "parts" ? "Number of parts" : "Cut at (mm from start)"}
                     </label>
                     <NumField
                       className="w-24"
-                      step={splitMode === "parts" ? 1 : 0.1}
-                      min={splitMode === "parts" ? 2 : 0.001}
+                      step={1}
+                      min={splitMode === "parts" ? 2 : 1}
                       value={splitVal}
                       onValue={(n) => setSplitVal(n)}
                       testId="input-split-value"
@@ -285,11 +285,11 @@ export function SegmentsTable({ store }: { store: IsoStore }) {
                   </div>
                   <div className="rounded bg-secondary/70 px-2 py-1.5 font-mono text-[11px] text-muted-foreground">
                     {preview.length >= 2
-                      ? `${preview.length} segments: ${preview.slice(0, 6).map((x) => fmt(x) + "m").join(" + ")}${preview.length > 6 ? ` + … (${preview.length - 6} more)` : ""}`
+                      ? `${preview.length} segments: ${preview.slice(0, 6).map((x) => fmtMm(x) + " mm").join(" + ")}${preview.length > 6 ? ` + … (${preview.length - 6} more)` : ""}`
                       : splitMode === "spacing"
-                        ? `Enter a spacing smaller than ${fmt(cur.l)} m.`
+                        ? `Enter a spacing smaller than ${fmtMm(cur.l)} mm.`
                         : splitMode === "at"
-                          ? `Enter a distance between 0 and ${fmt(cur.l)} m.`
+                          ? `Enter a distance between 0 and ${fmtMm(cur.l)} mm.`
                           : "Enter 2 or more parts."}
                   </div>
                   <button
@@ -309,8 +309,8 @@ export function SegmentsTable({ store }: { store: IsoStore }) {
               )}
             </PopoverContent>
           </Popover>
-          <IconBtn title="Insert 1 m in line after the selected segment" disabled={!cur} testId="button-insert" onClick={() => { if (!cur) return; insertAfter(st, st.sel, { d: cur.d, l: 1, dn: cur.dn, s: "", f: 0 }); store.all(); }}>
-            <ListPlus className="h-3.5 w-3.5" /> 1 m
+          <IconBtn title="Insert 1000 mm in line after the selected segment" disabled={!cur} testId="button-insert" onClick={() => { if (!cur) return; insertAfter(st, st.sel, { d: cur.d, l: 1, dn: cur.dn, s: "", f: 0 }); store.all(); }}>
+            <ListPlus className="h-3.5 w-3.5" /> 1000 mm
           </IconBtn>
           <IconBtn title="Duplicate selected segment" disabled={!cur} testId="button-duplicate" onClick={() => { if (!cur) return; insertAfter(st, st.sel, { ...cur, s: "" }); store.all(); }}>
             <Copy className="h-3.5 w-3.5" />
@@ -396,7 +396,7 @@ export function SegmentsTable({ store }: { store: IsoStore }) {
                 <th className="px-1 pb-1.5">#</th>
                 <th className="px-1 pb-1.5">From</th>
                 <th className="px-1 pb-1.5">Direction</th>
-                <th className="px-1 pb-1.5">Length m</th>
+                <th className="px-1 pb-1.5">Length mm</th>
                 <th className="px-1 pb-1.5">DN</th>
                 <th className="px-1 pb-1.5">End point</th>
                 <th className="px-1 pb-1.5" title="Show pipe length label">Lbl</th>
@@ -451,11 +451,11 @@ export function SegmentsTable({ store }: { store: IsoStore }) {
                     <td className="px-0.5">
                       <NumField
                         className="w-[74px]"
-                        step={0.001}
+                        step={1}
                         min={0}
-                        value={s.l}
+                        value={Number(fmtMm(s.l))}
                         testId={`input-length-${i}`}
-                        onValue={(n) => { s.l = Math.max(0, r3(n)); st.sel = i; ui.desel = false; store.save(); }}
+                        onValue={(n) => { s.l = Math.max(0, r3(n / 1000)); st.sel = i; ui.desel = false; store.save(); }}
                       />
                     </td>
                     <td className="px-0.5">

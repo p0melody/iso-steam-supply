@@ -1,7 +1,7 @@
 import { ArrowUpRight, Bold, Columns2, Eye, EyeOff, Highlighter, Plus, Ruler, Table2, Trash2, Type, Minus, ClipboardList, Grid3x3 } from "lucide-react";
 import type { IsoStore } from "@/hooks/use-iso-store";
 import type { AnnFont, Cell } from "@/lib/iso-types";
-import { ANN_FONTS, ANN_FONT_KEYS, fmt, measInfo, nodes } from "@/lib/iso-engine";
+import { ANN_FONTS, ANN_FONT_KEYS, fmtMm, measInfo, nodes } from "@/lib/iso-engine";
 import { Hint, IconBtn, NumField, Section } from "./fields";
 import { ANN_DEFAULT, MEAS_DEFAULT } from "./IsoDrawing";
 
@@ -29,8 +29,8 @@ export function AnnotationsPanel({ store }: { store: IsoStore }) {
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: m.c || MEAS_DEFAULT }} />
               <span className="flex-1 text-[12px]">
                 <span className="text-muted-foreground">Pt</span> <span className="font-mono">{m.a}</span> <span className="text-muted-foreground">to</span> <span className="font-mono">{m.b}</span>
-                <span className="ml-2 font-mono font-semibold">{fmt(r.d)} m</span>
-                {r.p !== null && Math.abs(r.p - r.d) > 0.0005 && <span className="ml-1.5 font-mono text-[11px] text-muted-foreground">({fmt(r.p)} along pipe)</span>}
+                <span className="ml-2 font-mono font-semibold">{fmtMm(r.d)} mm</span>
+                {r.p !== null && Math.abs(r.p - r.d) > 0.0005 && <span className="ml-1.5 font-mono text-[11px] text-muted-foreground">({fmtMm(r.p)} mm along pipe)</span>}
               </span>
               <select
                 className="field tight !w-auto text-[11px]"

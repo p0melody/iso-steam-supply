@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { IsoState, Layout, Tool, View } from "@/lib/iso-types";
-import { ANN_FONTS, ISO_C, ISO_S, ISO_T, activePoint, fmt, gapCode, gridStep, measInfo, ptOf, tableSize } from "@/lib/iso-engine";
+import { ANN_FONTS, ISO_C, ISO_S, ISO_T, activePoint, fmtMm, gapCode, gridStep, measInfo, ptOf, tableSize } from "@/lib/iso-engine";
 
 export interface Pal {
   paper: string;
@@ -99,7 +99,7 @@ export function IsoDrawing({ st, L, pal, exportMode = false, tool = null, pend =
     const b = P(i + 1);
     const on = showSel && (multiSet ? multiSet.has(i) : i === st.sel);
     const w = Math.max(2, Math.min(5, s.dn / 32));
-    const L1 = fmt(s.l) + " m";
+    const L1 = fmtMm(s.l) + " mm";
     const show = !!st.pl && !s.hl;
     segEls.push(
       <g key={"s" + i} className="iso-seg">
@@ -162,6 +162,41 @@ export function IsoDrawing({ st, L, pal, exportMode = false, tool = null, pend =
     );
   });
 
+  const fittingEls: ReactNode[] = (st.fittings || []).map((f, i) => {
+    const seg = st.segs[f.node - 1];
+    if (!seg || f.node >= L.N.length) return null;
+    const end = P(f.node);
+    const start = P(Math.min(seg.f | 0, f.node - 1));
+    const dx = end[0] - start[0], dy = end[1] - start[1];
+    const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+    const length = Math.hypot(dx, dy) || 1;
+    const ux = dx / length, uy = dy / length;
+    const stack = (st.fittings || []).slice(0, i).filter((other) => other.node === f.node).length;
+    const x = end[0] - ux * stack * 16;
+    const y = end[1] - uy * stack * 16;
+    return (
+      <g key={`f${i}`} data-testid={exportMode ? undefined : `fitting-${f.type}-${i}`}>
+        <g transform={`translate(${x} ${y}) rotate(${angle})`} fill={pal.paper} stroke={pal.ink} strokeWidth={1.6} strokeLinejoin="round">
+          {f.type === "flange" ? (
+            <>
+              <line x1={-3} y1={-8} x2={-3} y2={8} />
+              <line x1={3} y1={-8} x2={3} y2={8} />
+            </>
+          ) : (
+            <>
+              <path d="M-9,-7 L0,0 L-9,7 Z M9,-7 L0,0 L9,7 Z" />
+              <line x1={0} y1={0} x2={0} y2={-10} />
+              <circle cx={0} cy={-12} r={2.2} />
+            </>
+          )}
+        </g>
+        <text x={x + 8} y={y - 10} fontSize={9} fontWeight={700} fill={pal.ink} stroke={pal.paper} strokeWidth={3} paintOrder="stroke">
+          {f.type === "flange" ? "FLG" : "VLV"} DN{f.dn}
+        </text>
+      </g>
+    );
+  });
+
   // Measurements
   const N = L.N;
   const measEls: ReactNode[] = [];
@@ -220,9 +255,9 @@ export function IsoDrawing({ st, L, pal, exportMode = false, tool = null, pend =
         </g>
         {!exportMode && mi === msel && <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={GC} strokeOpacity={0.28} strokeWidth={11} strokeLinecap="round" />}
         {!exportMode && <line {...MI} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="transparent" strokeWidth={14} />}
-        {halo(cx, cy + 4, GC, fmt(info.d) + " m", 11, 700, "middle", MI)}
+        {halo(cx, cy + 4, GC, fmtMm(info.d) + " mm", 11, 700, "middle", MI)}
         {info.p !== null && Math.abs(info.p - info.d) > 0.0005
-          ? halo(cx, cy + 17, GC, "(" + fmt(info.p) + " m along pipe)", 10, 600)
+          ? halo(cx, cy + 17, GC, "(" + fmtMm(info.p) + " mm along pipe)", 10, 600)
           : info.multi
             ? halo(cx, cy + 17, GC, info.c, 10, 600)
             : null}
@@ -364,13 +399,14 @@ export function IsoDrawing({ st, L, pal, exportMode = false, tool = null, pend =
       {segEls}
       {!st.segs.length && (
         <text x={W / 2} y={H / 2 + 50} textAnchor="middle" fontSize={15} fill={pal.mute}>
-          Type a move such as “up 5, right 10” in Quick entry to start
+          Type a move such as “up 5000mm, right 10000mm” in Quick entry to start
         </text>
       )}
       {labels}
       <rect x={s0[0] - 5} y={s0[1] - 5} width={10} height={10} fill={pal.dim} />
       {showPn && <text x={s0[0] + 9} y={s0[1] + 16} fontSize={10} fill={pal.mute}>0</text>}
       {markers}
+      {fittingEls}
       <g fontSize={11} fill={pal.ink} transform={`translate(14,${H - 104})`}>
         <rect width={10} height={10} fill={pal.anchor} />
         <text x={16} y={9}>Anchor</text>
