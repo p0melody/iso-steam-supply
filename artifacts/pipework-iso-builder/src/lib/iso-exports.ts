@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { jsPDF } from "jspdf";
 import ExcelJS from "exceljs";
 import type { IsoState } from "./iso-types";
-import { DIRS, GAP_ROWS, computeLayout, fmtMm, gapCode, gapCounts, gapDns, letterFor, measInfo, nodes, rowsOf, slug, takeoff } from "./iso-engine";
+import { DIRS, GAP_ROWS, computeLayout, fmt, gapCode, gapCounts, gapDns, letterFor, measInfo, nodes, rowsOf, slug, takeoff } from "./iso-engine";
 import { EXPORT_PAL, IsoDrawing } from "@/components/iso/IsoDrawing";
 
 export const EXPORT_FONT = "Inter, Arial, Helvetica, sans-serif";
@@ -23,16 +23,16 @@ export function download(name: string, data: BlobPart, mime: string) {
 export function buildCsv(st: IsoState): string {
   const N = nodes(st);
   const q = (v: unknown) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
-  const c: string[] = [["Seg", "From pt", "To pt", "Direction", "Length mm", "DN", "Support", "Gap code", "End E mm", "End N mm", "End Up mm"].join(",")];
+  const c: string[] = [["Seg", "From pt", "To pt", "Direction", "Length m", "DN", "Support", "Gap code", "End E m", "End N m", "End Up m"].join(",")];
   st.segs.forEach((s, i) => {
     const e = N[i + 1];
-    c.push([i + 1, s.f, i + 1, q(DIRS[s.d][3]), fmtMm(s.l), s.dn, q(s.s), gapCode(s), fmtMm(e[0]), fmtMm(e[1]), fmtMm(e[2])].join(","));
+    c.push([i + 1, s.f, i + 1, q(DIRS[s.d][3]), fmt(s.l), s.dn, q(s.s), gapCode(s), fmt(e[0]), fmt(e[1]), fmt(e[2])].join(","));
   });
   c.push("");
-  c.push("DN,Pipe length mm");
+  c.push("DN,Pipe length m");
   const t = takeoff(st);
-  t.dns.forEach((k) => c.push(k + "," + fmtMm(t.by[k])));
-  c.push("Total," + fmtMm(t.tot));
+  t.dns.forEach((k) => c.push(k + "," + fmt(t.by[k])));
+  c.push("Total," + fmt(t.tot));
   c.push("");
   c.push("Gap code,Qty");
   const cc: Record<string, number> = {};
@@ -48,10 +48,10 @@ export function buildCsv(st: IsoState): string {
   }
   if (st.meas.length) {
     c.push("");
-    c.push("Measure from pt,to pt,Straight mm,Along pipe mm");
+    c.push("Measure from pt,to pt,Straight m,Along pipe m");
     st.meas.forEach((m) => {
       const r = measInfo(st, m, N);
-      c.push([m.a, m.b, fmtMm(r.d), r.p === null ? "" : fmtMm(r.p)].join(","));
+      c.push([m.a, m.b, fmt(r.d), r.p === null ? "" : fmt(r.p)].join(","));
     });
   }
   c.push("");
@@ -175,13 +175,13 @@ export async function buildXlsx(st: IsoState): Promise<Blob> {
 
   tk.dns.forEach((d) => {
     const row = ws1.getRow(r);
-    row.values = [`DN${d} pipe`, `${fmtMm(tk.by[d])} mm`];
+    row.values = [`DN${d} pipe`, `${fmt(tk.by[d])} m`];
     [1, 2].forEach((ci) => { row.getCell(ci).border = thinBorder; });
     row.getCell(2).alignment = { horizontal: "right" };
     r++;
   });
   const totRow = ws1.getRow(r);
-  totRow.values = ["Total pipe", `${fmtMm(tk.tot)} mm`];
+  totRow.values = ["Total pipe", `${fmt(tk.tot)} m`];
   [1, 2].forEach((ci) => {
     const cell = totRow.getCell(ci);
     cell.font = { bold: true };
@@ -246,7 +246,7 @@ export async function buildXlsx(st: IsoState): Promise<Blob> {
   const ws2 = wb.addWorksheet("Segments & Data", {
     pageSetup: { orientation: "landscape", paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
   });
-  const segHeaders = ["Seg", "From pt", "To pt", "Direction", "Length (mm)", "DN", "End point", "Gap code", "End E (mm)", "End N (mm)", "End Up (mm)"];
+  const segHeaders = ["Seg", "From pt", "To pt", "Direction", "Length (m)", "DN", "End point", "Gap code", "End E (m)", "End N (m)", "End Up (m)"];
   ws2.columns = [
     { width: 7 }, { width: 9 }, { width: 8 }, { width: 14 }, { width: 12 },
     { width: 8 }, { width: 24 }, { width: 10 }, { width: 11 }, { width: 11 }, { width: 11 },
@@ -265,7 +265,7 @@ export async function buildXlsx(st: IsoState): Promise<Blob> {
   st.segs.forEach((s, i) => {
     const e = N[i + 1];
     const row = ws2.getRow(r2);
-    row.values = [i + 1, s.f, i + 1, DIRS[s.d][3], Number(fmtMm(s.l)), s.dn, s.s || "", gapCode(s), Number(fmtMm(e[0])), Number(fmtMm(e[1])), Number(fmtMm(e[2]))];
+    row.values = [i + 1, s.f, i + 1, DIRS[s.d][3], Number(fmt(s.l)), s.dn, s.s || "", gapCode(s), Number(fmt(e[0])), Number(fmt(e[1])), Number(fmt(e[2]))];
     segHeaders.forEach((_, idx) => { row.getCell(idx + 1).border = thinBorder; });
     [5, 9, 10, 11].forEach((ci) => { row.getCell(ci).numFmt = "0.###"; });
     r2++;
@@ -277,7 +277,7 @@ export async function buildXlsx(st: IsoState): Promise<Blob> {
     ws2.getCell(r2, 1).font = { bold: true, size: 11 };
     r2++;
     const mh = ws2.getRow(r2);
-    const mCols = ["From pt", "To pt", "Straight (mm)", "Along pipe (mm)"];
+    const mCols = ["From pt", "To pt", "Straight (m)", "Along pipe (m)"];
     mh.values = mCols;
     mCols.forEach((_, idx) => {
       const cell = mh.getCell(idx + 1);
@@ -289,7 +289,7 @@ export async function buildXlsx(st: IsoState): Promise<Blob> {
     st.meas.forEach((m) => {
       const info = measInfo(st, m, N);
       const row = ws2.getRow(r2);
-      row.values = [m.a, m.b, Number(fmtMm(info.d)), info.p === null ? "" : Number(fmtMm(info.p))];
+      row.values = [m.a, m.b, Number(fmt(info.d)), info.p === null ? "" : Number(fmt(info.p))];
       mCols.forEach((_, idx) => { row.getCell(idx + 1).border = thinBorder; });
       [3, 4].forEach((ci) => { row.getCell(ci).numFmt = "0.###"; });
       r2++;

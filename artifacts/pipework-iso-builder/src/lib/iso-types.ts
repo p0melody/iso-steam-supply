@@ -11,10 +11,14 @@ export interface Seg {
   ly?: number;
 }
 
+export type ComponentCategory = "fitting" | "valve" | "support" | "equipment";
+
 export interface Fitting {
-  type: "flange" | "valve";
+  category: ComponentCategory;
+  type: string;
   node: number;
   dn: number;
+  end?: "flanged" | "threaded" | "welded";
 }
 
 export interface Meas {

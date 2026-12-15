@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { IsoState, Layout, Tool, View } from "@/lib/iso-types";
-import { ANN_FONTS, ISO_C, ISO_S, ISO_T, activePoint, fmtMm, gapCode, gridStep, measInfo, ptOf, tableSize } from "@/lib/iso-engine";
+import { ANN_FONTS, ISO_C, ISO_S, ISO_T, activePoint, fmt, gapCode, gridStep, measInfo, ptOf, tableSize } from "@/lib/iso-engine";
 
 export interface Pal {
   paper: string;
@@ -99,7 +99,7 @@ export function IsoDrawing({ st, L, pal, exportMode = false, tool = null, pend =
     const b = P(i + 1);
     const on = showSel && (multiSet ? multiSet.has(i) : i === st.sel);
     const w = Math.max(2, Math.min(5, s.dn / 32));
-    const L1 = fmtMm(s.l) + " mm";
+    const L1 = fmt(s.l) + " m";
     const show = !!st.pl && !s.hl;
     segEls.push(
       <g key={"s" + i} className="iso-seg">
@@ -163,35 +163,62 @@ export function IsoDrawing({ st, L, pal, exportMode = false, tool = null, pend =
   });
 
   const fittingEls: ReactNode[] = (st.fittings || []).map((f, i) => {
-    const seg = st.segs[f.node - 1];
-    if (!seg || f.node >= L.N.length) return null;
-    const end = P(f.node);
-    const start = P(Math.min(seg.f | 0, f.node - 1));
+    const segIndex = f.node > 0 ? f.node - 1 : st.segs.findIndex((seg) => seg.f === f.node);
+    const seg = st.segs[segIndex];
+    if (f.node >= L.N.length || (f.category === "valve" && !seg)) return null;
+    const nodePoint = P(f.node);
+    const start = seg ? P(Math.min(seg.f | 0, segIndex)) : nodePoint;
+    const end = seg ? P(segIndex + 1) : nodePoint;
     const dx = end[0] - start[0], dy = end[1] - start[1];
     const angle = Math.atan2(dy, dx) * 180 / Math.PI;
     const length = Math.hypot(dx, dy) || 1;
     const ux = dx / length, uy = dy / length;
     const stack = (st.fittings || []).slice(0, i).filter((other) => other.node === f.node).length;
-    const x = end[0] - ux * stack * 16;
-    const y = end[1] - uy * stack * 16;
+    const isValve = f.category === "valve";
+    const base = isValve ? [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2] : nodePoint;
+    const x = base[0] - ux * stack * 18;
+    const y = base[1] - uy * stack * 18;
+    const isFlange = f.type.toLowerCase().includes("flange");
+    const isSupport = f.category === "support";
+    const isEquipment = f.category === "equipment";
+    const short = f.type.replace("Reducer ", "RED ").replace("concentric", "CON").replace("eccentric", "ECC").replace("Elbow ", "ELB ").replace("Flange ", "FL ").replace("°", "").slice(0, 5).toUpperCase();
     return (
       <g key={`f${i}`} data-testid={exportMode ? undefined : `fitting-${f.type}-${i}`}>
+        <title>{`${f.type} · DN${f.dn}${isValve ? ` · ${f.end || "flanged"}` : ` · PT ${f.node}`}`}</title>
         <g transform={`translate(${x} ${y}) rotate(${angle})`} fill={pal.paper} stroke={pal.ink} strokeWidth={1.6} strokeLinejoin="round">
-          {f.type === "flange" ? (
+          {isValve ? (
             <>
-              <line x1={-3} y1={-8} x2={-3} y2={8} />
-              <line x1={3} y1={-8} x2={3} y2={8} />
-            </>
-          ) : (
-            <>
-              <path d="M-9,-7 L0,0 L-9,7 Z M9,-7 L0,0 L9,7 Z" />
+              {(f.end || "flanged") === "flanged" ? (
+                <>
+                  <line x1={-15} y1={-10} x2={-15} y2={10} strokeWidth={2.5} />
+                  <line x1={15} y1={-10} x2={15} y2={10} strokeWidth={2.5} />
+                </>
+              ) : (
+                <>
+                  <line x1={-13} y1={-8} x2={-13} y2={8} strokeDasharray={f.end === "threaded" ? "2 2" : undefined} strokeWidth={f.end === "welded" ? 2.5 : 1.5} />
+                  <line x1={13} y1={-8} x2={13} y2={8} strokeDasharray={f.end === "threaded" ? "2 2" : undefined} strokeWidth={f.end === "welded" ? 2.5 : 1.5} />
+                </>
+              )}
+              <path d="M-12,-8 L0,0 L-12,8 Z M12,-8 L0,0 L12,8 Z" />
               <line x1={0} y1={0} x2={0} y2={-10} />
               <circle cx={0} cy={-12} r={2.2} />
             </>
+          ) : isFlange ? (
+            <>
+              <line x1={-4} y1={-10} x2={-4} y2={10} strokeWidth={2.5} />
+              <line x1={4} y1={-10} x2={4} y2={10} strokeWidth={2.5} />
+            </>
+          ) : isSupport ? (
+            <path d="M0,-7 L8,7 L-8,7 Z" />
+          ) : isEquipment ? (
+            <circle r={8} />
+          ) : (
+            <rect x={-10} y={-7} width={20} height={14} rx={2} />
           )}
+          {!isValve && !isFlange && <text x={0} y={2.5} textAnchor="middle" fontSize={6.8} fontWeight={700} fill={pal.ink} stroke="none">{short}</text>}
         </g>
         <text x={x + 8} y={y - 10} fontSize={9} fontWeight={700} fill={pal.ink} stroke={pal.paper} strokeWidth={3} paintOrder="stroke">
-          {f.type === "flange" ? "FLG" : "VLV"} DN{f.dn}
+          {f.type} DN{f.dn}
         </text>
       </g>
     );
@@ -255,9 +282,9 @@ export function IsoDrawing({ st, L, pal, exportMode = false, tool = null, pend =
         </g>
         {!exportMode && mi === msel && <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={GC} strokeOpacity={0.28} strokeWidth={11} strokeLinecap="round" />}
         {!exportMode && <line {...MI} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="transparent" strokeWidth={14} />}
-        {halo(cx, cy + 4, GC, fmtMm(info.d) + " mm", 11, 700, "middle", MI)}
+        {halo(cx, cy + 4, GC, fmt(info.d) + " m", 11, 700, "middle", MI)}
         {info.p !== null && Math.abs(info.p - info.d) > 0.0005
-          ? halo(cx, cy + 17, GC, "(" + fmtMm(info.p) + " mm along pipe)", 10, 600)
+          ? halo(cx, cy + 17, GC, "(" + fmt(info.p) + " m along pipe)", 10, 600)
           : info.multi
             ? halo(cx, cy + 17, GC, info.c, 10, 600)
             : null}
@@ -399,7 +426,7 @@ export function IsoDrawing({ st, L, pal, exportMode = false, tool = null, pend =
       {segEls}
       {!st.segs.length && (
         <text x={W / 2} y={H / 2 + 50} textAnchor="middle" fontSize={15} fill={pal.mute}>
-          Type a move such as “up 5000mm, right 10000mm” in Quick entry to start
+          Type a move such as “up 5, right 10” in Quick entry to start
         </text>
       )}
       {labels}
