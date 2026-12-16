@@ -33,7 +33,7 @@ export interface IsoStore {
 export function useIsoStore(): IsoStore {
   const stRef = useRef<IsoState>(null as unknown as IsoState);
   if (stRef.current === null) stRef.current = loadStored();
-  const uiRef = useRef<UiState>({ tool: null, pend: null, msel: null, asel: null, multi: [], desel: false, view: { z: 1, x: 0, y: 0 } });
+  const uiRef = useRef<UiState>({ tool: null, pend: null, msel: null, asel: null, multi: [], desel: false, view: { z: 1, x: 0, y: 0, mode: "iso" } });
   const hist = useRef<{ cur: string | null; undo: string[]; redo: string[]; lastT: number }>({ cur: null, undo: [], redo: [], lastT: 0 });
   const [version, setVersion] = useState(0);
   const bump = useCallback(() => setVersion((v) => v + 1), []);

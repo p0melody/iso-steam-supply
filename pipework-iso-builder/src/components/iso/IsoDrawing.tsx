@@ -68,20 +68,26 @@ export function IsoDrawing({ st, L, pal, exportMode = false, tool = null, pend =
   const P = (i: number) => ptOf(L, i);
   const vz = exportMode || !view ? { z: 1, x: 0, y: 0 } : view;
   const showSel = !exportMode && !desel;
+  const mode = vz.mode || "iso";
 
   // Isometric grid with exact 30-degree geometry
   const step = gridStep(sc);
-  const dx = ISO_C * step;
   let gd = "";
-  for (let x = -W + (((ox + W) % dx) + dx) % dx; x <= 2 * W; x += dx) gd += `M${x.toFixed(2)} ${-H}V${2 * H}`;
-  const o1 = oy + ISO_T * ox;
-  const o2 = oy - ISO_T * ox;
-  const NN = Math.ceil((2 * W + 3 * H) / step) + 2;
-  for (let k = -NN; k <= NN; k++) {
-    const c = o1 + k * step;
-    const d = o2 + k * step;
-    gd += `M${-W} ${(c + ISO_T * W).toFixed(2)}L${2 * W} ${(c - 2 * ISO_T * W).toFixed(2)}`;
-    gd += `M${-W} ${(d - ISO_T * W).toFixed(2)}L${2 * W} ${(d + 2 * ISO_T * W).toFixed(2)}`;
+  if (mode === "iso" || mode === "live") {
+    const dx = ISO_C * step;
+    for (let x = -W + (((ox + W) % dx) + dx) % dx; x <= 2 * W; x += dx) gd += `M${x.toFixed(2)} ${-H}V${2 * H}`;
+    const o1 = oy + ISO_T * ox;
+    const o2 = oy - ISO_T * ox;
+    const NN = Math.ceil((2 * W + 3 * H) / step) + 2;
+    for (let k = -NN; k <= NN; k++) {
+      const c = o1 + k * step;
+      const d = o2 + k * step;
+      gd += `M${-W} ${(c + ISO_T * W).toFixed(2)}L${2 * W} ${(c - 2 * ISO_T * W).toFixed(2)}`;
+      gd += `M${-W} ${(d - ISO_T * W).toFixed(2)}L${2 * W} ${(d + 2 * ISO_T * W).toFixed(2)}`;
+    }
+  } else {
+    for (let x = -W; x <= 2 * W; x += step) gd += `M${x.toFixed(2)} ${-H}V${2 * H}`;
+    for (let y = -H; y <= 2 * H; y += step) gd += `M${-W} ${y.toFixed(2)}H${2 * W}`;
   }
 
   const halo = (x: number, y: number, c: string, t: string, fs = 11, fw = 700, an: "middle" | "start" | "end" = "middle", extra: Record<string, unknown> = {}) => (
@@ -390,10 +396,17 @@ export function IsoDrawing({ st, L, pal, exportMode = false, tool = null, pend =
     ["N", -ISO_C, -ISO_S],
     ["Up", 0, -1],
   ];
+  const compassLabels: [string, number, number][] = mode === "plan"
+    ? [["E", 1, 0], ["N", 0, -1], ["UP", 0, -1]]
+    : mode === "front"
+      ? [["E", 1, 0], ["UP", 0, -1], ["N", -ISO_C, -ISO_S]]
+      : mode === "side"
+        ? [["N", 1, 0], ["UP", 0, -1], ["E", -ISO_C, -ISO_S]]
+        : axes;
   const compass = (
     <g transform={`translate(${cxp},${cyp})`} fontSize={9} fontWeight={700} fill={pal.mute}>
       <circle r={2.6} fill={pal.ink} />
-      {axes.map(([nm, ux, uy]) => {
+      {compassLabels.map(([nm, ux, uy]) => {
         const ang = Math.atan2(uy, ux);
         const ex = ux * cl, ey = uy * cl;
         const ah = [-0.48, 0.48].map((d) => [ex - 6.5 * Math.cos(ang + d), ey - 6.5 * Math.sin(ang + d)]);
@@ -412,7 +425,7 @@ export function IsoDrawing({ st, L, pal, exportMode = false, tool = null, pend =
   const hasTb = !!(tb.no || tb.rev || tb.by || tb.date);
 
   return (
-    <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" viewBox={`${vz.x} ${vz.y} ${W / vz.z} ${FH / vz.z}`} fontFamily={fontFamily} role="img" aria-label="Isometric pipe drawing" className={exportMode ? undefined : "iso-svg"} data-testid="svg-drawing">
+    <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" viewBox={`${vz.x} ${vz.y} ${W / vz.z} ${FH / vz.z}`} fontFamily={fontFamily} role="img" aria-label={`${mode === "live" ? "3D live" : mode === "iso" ? "2D isometric" : mode} pipe drawing`} className={exportMode ? undefined : "iso-svg"} data-testid="svg-drawing">
       {exportMode && <rect width={W} height={FH} fill="#ffffff" />}
       <defs>
         <clipPath id="iso-cp">

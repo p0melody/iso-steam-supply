@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Bold, CornerDownLeft, Crosshair, Hash, Highlighter, Maximize, Redo2, RotateCcw, Ruler, Tag, Trash2, Type, Undo2, ZoomIn, ZoomOut, EyeOff, AlertCircle } from "lucide-react";
 import type { IsoStore } from "@/hooks/use-iso-store";
-import type { AnnFont } from "@/lib/iso-types";
+import type { AnnFont, ViewMode } from "@/lib/iso-types";
 import { ANN_FONTS, ANN_FONT_KEYS, SUP, activePoint, computeLayout, deleteSeg, deleteSegs, gridStep, parseCommand, ptOf, snapMeasOffset, tableSize } from "@/lib/iso-engine";
 import { cn } from "@/lib/utils";
 import { IconBtn, NumField } from "./fields";
@@ -91,7 +91,8 @@ export function CommandBar({ store }: { store: IsoStore }) {
 
 export function DrawingCanvas({ store, onAnnotationOpen }: { store: IsoStore; onAnnotationOpen?: () => void }) {
   const { st, ui } = store;
-  const L = computeLayout(st);
+  const mode = ui.view.mode || "iso";
+  const L = computeLayout(st, mode);
   const svgRef = useRef<SVGSVGElement>(null);
   const storeRef = useRef(store);
   storeRef.current = store;
@@ -390,6 +391,17 @@ export function DrawingCanvas({ store, onAnnotationOpen }: { store: IsoStore; on
 
   const m = ui.msel !== null ? st.meas[ui.msel] : null;
   const ann = ui.asel !== null ? st.ann[ui.asel] : null;
+  const setViewMode = (next: ViewMode) => {
+    ui.view = { z: 1, x: 0, y: 0, mode: next };
+    store.bump();
+  };
+  const viewModes: [ViewMode, string][] = [
+    ["iso", "2D ISO"],
+    ["live", "3D live"],
+    ["plan", "plan"],
+    ["front", "front"],
+    ["side", "side"],
+  ];
 
   return (
     <div className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-border bg-card">
@@ -400,7 +412,24 @@ export function DrawingCanvas({ store, onAnnotationOpen }: { store: IsoStore; on
         <IconBtn title="Zoom out" onClick={() => zoomMid(0.8)} testId="button-zoom-out"><ZoomOut className="h-4 w-4" /></IconBtn>
         <span className="w-12 text-center font-mono text-[11.5px] text-muted-foreground" data-testid="text-zoom">{Math.round(ui.view.z * 100)}%</span>
         <IconBtn title="Zoom in" onClick={() => zoomMid(1.25)} testId="button-zoom-in"><ZoomIn className="h-4 w-4" /></IconBtn>
-        <IconBtn title="Fit drawing" onClick={() => { ui.view = { z: 1, x: 0, y: 0 }; store.bump(); }} testId="button-zoom-fit"><Maximize className="h-4 w-4" /> Fit</IconBtn>
+        <IconBtn title="Fit drawing" onClick={() => { ui.view = { z: 1, x: 0, y: 0, mode }; store.bump(); }} testId="button-zoom-fit"><Maximize className="h-4 w-4" /> Fit</IconBtn>
+        <span className="mx-1 h-5 w-px bg-border" />
+        <div className="flex overflow-hidden rounded-md border border-border" role="group" aria-label="Drawing view">
+          {viewModes.map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setViewMode(value)}
+              className={cn(
+                "h-7 px-2 text-[11px] font-semibold capitalize transition-colors",
+                mode === value ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-secondary hover:text-foreground",
+              )}
+              data-testid={`button-view-${value}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <span className="mx-1 h-5 w-px bg-border" />
         <IconBtn title="Measure" active={ui.tool === "meas"} onClick={() => store.setTool("meas")} testId="button-measure"><Ruler className="h-4 w-4" /> Measure</IconBtn>
         <IconBtn title="Arrow" active={ui.tool === "arrow"} onClick={() => store.setTool("arrow")} testId="button-arrow"><ArrowUpRight className="h-4 w-4" /> Arrow</IconBtn>
