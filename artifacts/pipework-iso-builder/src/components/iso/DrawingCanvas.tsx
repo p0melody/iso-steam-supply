@@ -12,6 +12,7 @@ type Drag =
   | { k: "meas"; i: number; px: number; py: number; vx: number; vy: number; moved: boolean }
   | { k: "lb"; i: number; px: number; py: number; vx: number; vy: number; moved: boolean }
   | { k: "ann"; i: number; px: number; py: number; ax: number; ay: number; moved: boolean }
+  | { k: "orbit"; x: number; y: number; yaw: number; pitch: number; moved: boolean }
   | { k: "pan"; x: number; y: number; vx: number; vy: number; moved: boolean };
 
 const isTyping = (t: EventTarget | null) => {
@@ -92,7 +93,7 @@ export function CommandBar({ store }: { store: IsoStore }) {
 export function DrawingCanvas({ store, onAnnotationOpen }: { store: IsoStore; onAnnotationOpen?: () => void }) {
   const { st, ui } = store;
   const mode = ui.view.mode || "iso";
-  const L = computeLayout(st, mode);
+  const L = computeLayout(st, mode, ui.view);
   const svgRef = useRef<SVGSVGElement>(null);
   const storeRef = useRef(store);
   storeRef.current = store;
@@ -142,6 +143,18 @@ export function DrawingCanvas({ store, onAnnotationOpen }: { store: IsoStore; on
       if (!d) return;
       const { st: s, ui: u, bump } = storeRef.current;
       const Ly = layoutRef.current;
+      if (d.k === "orbit") {
+        const dx = e.clientX - d.x, dy = e.clientY - d.y;
+        if (!d.moved && Math.hypot(dx, dy) < 3) return;
+        d.moved = true;
+        u.view = {
+          ...u.view,
+          yaw: d.yaw + (dx / Math.max(svg.clientWidth, 1)) * Math.PI * 2,
+          pitch: Math.max(-1.45, Math.min(1.45, d.pitch + (dy / Math.max(svg.clientHeight, 1)) * Math.PI)),
+        };
+        bump();
+        return;
+      }
       if (d.k === "pan") {
         const r = svg.getBoundingClientRect();
         const dx = e.clientX - d.x, dy = e.clientY - d.y;
@@ -198,7 +211,7 @@ export function DrawingCanvas({ store, onAnnotationOpen }: { store: IsoStore; on
       drag.current = null;
       if (d.moved) {
         flags.current.suppressClick = true;
-        if (d.k !== "pan") storeRef.current.save(true);
+        if (d.k !== "pan" && d.k !== "orbit") storeRef.current.save(true);
       }
     };
     const onClickWin = (e: MouseEvent) => {
@@ -300,7 +313,11 @@ export function DrawingCanvas({ store, onAnnotationOpen }: { store: IsoStore; on
       return;
     }
     if (ds.n !== undefined || ds.i !== undefined) return;
-    drag.current = { k: "pan", x: e.clientX, y: e.clientY, vx: ui.view.x, vy: ui.view.y, moved: false };
+    if (mode === "live" && !ui.tool && !e.shiftKey) {
+      drag.current = { k: "orbit", x: e.clientX, y: e.clientY, yaw: ui.view.yaw ?? -Math.PI / 4, pitch: ui.view.pitch ?? Math.PI / 6, moved: false };
+    } else {
+      drag.current = { k: "pan", x: e.clientX, y: e.clientY, vx: ui.view.x, vy: ui.view.y, moved: false };
+    }
   };
 
   const onClick = (e: React.MouseEvent<SVGSVGElement>) => {
@@ -387,12 +404,14 @@ export function DrawingCanvas({ store, onAnnotationOpen }: { store: IsoStore; on
       ? ui.pend === null ? "Measure: click the first point. Esc cancels." : `Measure from PT ${ui.pend}: click the second point.`
       : ui.tool === "arrow" ? "Click the drawing where the arrow should point. Esc cancels."
       : ui.tool === "text" ? "Click the drawing to place the text. Esc cancels."
-      : "Scroll to zoom · drag background to pan · drag tables, labels, arrows, text and measurements.";
+      : mode === "live"
+        ? "Drag to orbit · Shift-drag to pan · scroll to zoom."
+        : "Scroll to zoom · drag background to pan · drag tables, labels, arrows, text and measurements.";
 
   const m = ui.msel !== null ? st.meas[ui.msel] : null;
   const ann = ui.asel !== null ? st.ann[ui.asel] : null;
   const setViewMode = (next: ViewMode) => {
-    ui.view = { z: 1, x: 0, y: 0, mode: next };
+    ui.view = { z: 1, x: 0, y: 0, mode: next, ...(next === "live" ? { yaw: -Math.PI / 4, pitch: Math.PI / 6 } : {}) };
     store.bump();
   };
   const viewModes: [ViewMode, string][] = [
@@ -412,7 +431,7 @@ export function DrawingCanvas({ store, onAnnotationOpen }: { store: IsoStore; on
         <IconBtn title="Zoom out" onClick={() => zoomMid(0.8)} testId="button-zoom-out"><ZoomOut className="h-4 w-4" /></IconBtn>
         <span className="w-12 text-center font-mono text-[11.5px] text-muted-foreground" data-testid="text-zoom">{Math.round(ui.view.z * 100)}%</span>
         <IconBtn title="Zoom in" onClick={() => zoomMid(1.25)} testId="button-zoom-in"><ZoomIn className="h-4 w-4" /></IconBtn>
-        <IconBtn title="Fit drawing" onClick={() => { ui.view = { z: 1, x: 0, y: 0, mode }; store.bump(); }} testId="button-zoom-fit"><Maximize className="h-4 w-4" /> Fit</IconBtn>
+        <IconBtn title="Fit drawing" onClick={() => { ui.view = { ...ui.view, z: 1, x: 0, y: 0, mode }; store.bump(); }} testId="button-zoom-fit"><Maximize className="h-4 w-4" /> Fit</IconBtn>
         <span className="mx-1 h-5 w-px bg-border" />
         <div className="flex overflow-hidden rounded-md border border-border" role="group" aria-label="Drawing view">
           {viewModes.map(([value, label]) => (

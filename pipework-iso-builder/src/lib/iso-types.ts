@@ -95,6 +95,8 @@ export interface View {
   x: number;
   y: number;
   mode?: ViewMode;
+  yaw?: number;
+  pitch?: number;
 }
 
 export interface Layout {

@@ -452,20 +452,31 @@ export function takeoff(st: IsoState) {
 
 export const proj = (p: [number, number, number]): [number, number] => [(p[0] - p[1]) * ISO_C, -((p[0] + p[1]) * ISO_S + p[2])];
 
-export const project = (p: [number, number, number], mode: ViewMode = "iso"): [number, number] => {
+export const project = (
+  p: [number, number, number],
+  mode: ViewMode = "iso",
+  camera?: { yaw?: number; pitch?: number },
+): [number, number] => {
   if (mode === "plan") return [p[0], -p[1]];
   if (mode === "front") return [p[0], -p[2]];
   if (mode === "side") return [p[1], -p[2]];
+  if (mode === "live") {
+    const yaw = camera?.yaw ?? -Math.PI / 4;
+    const pitch = camera?.pitch ?? Math.PI / 6;
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    return [p[0] * cy + p[1] * sy, p[0] * sy * sp - p[1] * cy * sp - p[2] * cp];
+  }
   return proj(p);
 };
 
 export const W = 900;
 export const H = 620;
 
-export function computeLayout(st: IsoState, mode: ViewMode = "iso"): Layout {
+export function computeLayout(st: IsoState, mode: ViewMode = "iso", camera?: { yaw?: number; pitch?: number }): Layout {
   const pad = 70;
   const N = nodes(st);
-  const S = N.map((p) => project(p, mode));
+  const S = N.map((p) => project(p, mode, camera));
   const xs = S.map((a) => a[0]);
   const ys = S.map((a) => a[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);

@@ -73,7 +73,7 @@ export function IsoDrawing({ st, L, pal, exportMode = false, tool = null, pend =
   // Isometric grid with exact 30-degree geometry
   const step = gridStep(sc);
   let gd = "";
-  if (mode === "iso" || mode === "live") {
+  if (mode === "iso") {
     const dx = ISO_C * step;
     for (let x = -W + (((ox + W) % dx) + dx) % dx; x <= 2 * W; x += dx) gd += `M${x.toFixed(2)} ${-H}V${2 * H}`;
     const o1 = oy + ISO_T * ox;
