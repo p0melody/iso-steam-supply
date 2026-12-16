@@ -22,7 +22,7 @@ export const APP_PAL: Pal = {
   ink: "var(--iso-ink)",
   mute: "var(--iso-mute)",
   line: "var(--iso-line)",
-  pipe: "var(--iso-pipe)",
+  pipe: "var(--iso-pipe-draw)",
   dim: "var(--iso-dim)",
   grid: "var(--iso-grid)",
   sel: "var(--iso-sel)",
@@ -36,7 +36,7 @@ export const EXPORT_PAL: Pal = {
   ink: "#1d1d1b",
   mute: "#6b6b66",
   line: "#cfd3d9",
-  pipe: "#d62828",
+  pipe: "#111111",
   dim: "#1d5fd1",
   grid: "#e3e3dc",
   sel: "#f59f00",
@@ -98,7 +98,7 @@ export function IsoDrawing({ st, L, pal, exportMode = false, tool = null, pend =
     const a = P(Math.min(s.f | 0, i));
     const b = P(i + 1);
     const on = showSel && (multiSet ? multiSet.has(i) : i === st.sel);
-    const w = Math.max(2, Math.min(5, s.dn / 32));
+    const w = Math.max(1.2, Math.min(2.4, s.dn / 70));
     const L1 = fmt(s.l) + " m";
     const show = !!st.pl && !s.hl;
     segEls.push(
@@ -187,22 +187,7 @@ export function IsoDrawing({ st, L, pal, exportMode = false, tool = null, pend =
         <title>{`${f.type} · DN${f.dn}${isValve ? ` · ${f.end || "flanged"}` : ` · PT ${f.node}`}`}</title>
         <g transform={`translate(${x} ${y}) rotate(${angle})`} fill={pal.paper} stroke={pal.ink} strokeWidth={1.6} strokeLinejoin="round">
           {isValve ? (
-            <>
-              {(f.end || "flanged") === "flanged" ? (
-                <>
-                  <line x1={-15} y1={-10} x2={-15} y2={10} strokeWidth={2.5} />
-                  <line x1={15} y1={-10} x2={15} y2={10} strokeWidth={2.5} />
-                </>
-              ) : (
-                <>
-                  <line x1={-13} y1={-8} x2={-13} y2={8} strokeDasharray={f.end === "threaded" ? "2 2" : undefined} strokeWidth={f.end === "welded" ? 2.5 : 1.5} />
-                  <line x1={13} y1={-8} x2={13} y2={8} strokeDasharray={f.end === "threaded" ? "2 2" : undefined} strokeWidth={f.end === "welded" ? 2.5 : 1.5} />
-                </>
-              )}
-              <path d="M-12,-8 L0,0 L-12,8 Z M12,-8 L0,0 L12,8 Z" />
-              <line x1={0} y1={0} x2={0} y2={-10} />
-              <circle cx={0} cy={-12} r={2.2} />
-            </>
+            <path d="M-11,-9 L0,0 L-11,9 Z M11,-9 L0,0 L11,9 Z" />
           ) : isFlange ? (
             <>
               <line x1={-4} y1={-10} x2={-4} y2={10} strokeWidth={2.5} />
@@ -262,9 +247,11 @@ export function IsoDrawing({ st, L, pal, exportMode = false, tool = null, pend =
           )}
           {!isValve && !isFlange && !isEquipment && <text x={0} y={2.5} textAnchor="middle" fontSize={6.8} fontWeight={700} fill={pal.ink} stroke="none">{short}</text>}
         </g>
-        <text x={x + 8} y={y - 10} fontSize={9} fontWeight={700} fill={pal.ink} stroke={pal.paper} strokeWidth={3} paintOrder="stroke">
-          {f.type} DN{f.dn}
-        </text>
+        {!isValve && (
+          <text x={x + 8} y={y - 10} fontSize={9} fontWeight={700} fill={pal.ink} stroke={pal.paper} strokeWidth={3} paintOrder="stroke">
+            {f.type} DN{f.dn}
+          </text>
+        )}
       </g>
     );
   });
