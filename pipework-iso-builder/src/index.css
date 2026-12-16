@@ -469,6 +469,35 @@
     linear-gradient(90deg, hsl(var(--foreground) / 0.035) 1px, transparent 1px);
   background-size: 24px 24px;
 }
+.iso-topbar {
+  color: #fff;
+  background:
+    linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px),
+    linear-gradient(135deg, #153754 0%, #1d4d73 58%, #173d5e 100%);
+  background-size: 28px 28px, auto;
+  border-bottom: 3px solid #c8321e;
+  box-shadow: 0 3px 14px rgba(21, 55, 84, .16);
+}
+.iso-topbar .iso-topbar-stat {
+  color: rgba(255,255,255,.72);
+}
+.iso-topbar button,
+.iso-topbar [data-testid^="button-export"],
+.iso-topbar [data-testid="button-load-project"],
+.iso-topbar [data-testid="button-theme"] {
+  border-color: rgba(255,255,255,.18) !important;
+  background: rgba(255,255,255,.09) !important;
+  color: #fff !important;
+}
+.iso-topbar button:hover,
+.iso-topbar [data-testid^="button-export"]:hover,
+.iso-topbar [data-testid="button-load-project"]:hover,
+.iso-topbar [data-testid="button-theme"]:hover {
+  background: rgba(255,255,255,.16) !important;
+}
+.iso-exportbar {
+  background: rgba(255,255,255,.08);
+}
 .field {
   height: 1.875rem; width: 100%; min-width: 0; border-radius: var(--radius); border: 1px solid hsl(var(--input));
   background: hsl(var(--card)); padding: 0 0.5rem; font-size: 0.8125rem; color: hsl(var(--foreground));
