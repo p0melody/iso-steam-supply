@@ -88,15 +88,10 @@ export interface IsoState {
 
 export type Tool = "meas" | "arrow" | "text" | null;
 
-export type ViewMode = "iso" | "live" | "plan" | "front" | "side";
-
 export interface View {
   z: number;
   x: number;
   y: number;
-  mode?: ViewMode;
-  yaw?: number;
-  pitch?: number;
 }
 
 export interface Layout {
