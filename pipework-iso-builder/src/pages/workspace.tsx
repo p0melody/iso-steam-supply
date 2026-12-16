@@ -105,18 +105,18 @@ export default function Workspace() {
 
   return (
     <div className="blueprint-bg flex min-h-[100dvh] flex-col text-foreground">
-      <header className="sticky top-0 z-30 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-card/95 px-4 py-2 backdrop-blur">
+      <header className="iso-topbar sticky top-0 z-30 flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 backdrop-blur">
         <div className="flex items-center gap-2.5">
           <LogoMark />
           <div className="leading-tight">
-            <h1 className="text-[14px] font-semibold tracking-tight">Pipework ISO Builder</h1>
-            <p className="text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">Isometric piping workstation</p>
+            <h1 className="text-[15px] font-semibold tracking-tight">Piping Toolset</h1>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">ISO Draft</p>
           </div>
         </div>
-        <div className="hidden items-center gap-4 border-l border-border pl-4 font-mono text-[11.5px] md:flex">
-          <span><span className="text-muted-foreground">SEG</span> {st.segs.length}</span>
-          <span><span className="text-muted-foreground">PIPE</span> {fmt(t.tot)} m</span>
-          <span className="max-w-[220px] truncate"><span className="text-muted-foreground">DWG</span> {st.tb.no || "—"}{st.tb.rev ? ` / ${st.tb.rev}` : ""}</span>
+        <div className="hidden items-center gap-5 border-l border-white/15 pl-4 font-mono text-[11.5px] md:flex">
+          <span><span className="text-white/55">SEG</span> <b className="ml-1 text-white">{st.segs.length}</b></span>
+          <span><span className="text-white/55">PIPE</span> <b className="ml-1 text-white">{fmt(t.tot)} m</b></span>
+          <span className="max-w-[220px] truncate"><span className="text-white/55">DWG</span> <b className="ml-1 text-white">{st.tb.no || "—"}{st.tb.rev ? ` / ${st.tb.rev}` : ""}</b></span>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
           {note && (
@@ -125,7 +125,7 @@ export default function Workspace() {
               {note.t}
             </span>
           )}
-          <div className="flex overflow-hidden rounded-md border border-border bg-card">
+          <div className="iso-exportbar flex overflow-hidden rounded-md border border-white/20">
             {exp.map(([k, label, Icon]) => (
               <button key={k} type="button" disabled={!!busy} onClick={() => doExport(k)} className="inline-flex h-8 items-center gap-1.5 border-r border-border px-2.5 text-[12px] font-medium transition-colors last:border-r-0 hover:bg-secondary disabled:opacity-50" data-testid={`button-export-${k}`}>
                 <Icon className={cn("h-3.5 w-3.5", busy === k && "animate-pulse")} /> {label}
@@ -142,8 +142,8 @@ export default function Workspace() {
         </div>
       </header>
 
-      <main className="grid flex-1 gap-3 p-3 lg:grid-cols-[minmax(380px,560px)_minmax(0,1fr)]">
-        <aside className="order-2 flex min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-sidebar lg:order-1 lg:sticky lg:top-[64px] lg:max-h-[calc(100dvh-76px)]">
+      <main className="grid flex-1 gap-2.5 p-2.5 lg:grid-cols-[minmax(380px,440px)_minmax(0,1fr)]">
+        <aside className="order-2 flex min-w-0 flex-col overflow-hidden rounded-md border border-border bg-sidebar shadow-[0_2px_8px_rgba(21,55,84,.06)] lg:order-1 lg:sticky lg:top-[62px] lg:max-h-[calc(100dvh-74px)]">
           <nav className="flex border-b border-border px-2">
             {tabs.map(([k, label, n]) => (
               <button key={k} type="button" onClick={() => setTab(k)} className={cn("relative px-3 py-2.5 text-[12.5px] font-medium transition-colors", tab === k ? "text-foreground" : "text-muted-foreground hover:text-foreground")} data-testid={`tab-${k}`}>
