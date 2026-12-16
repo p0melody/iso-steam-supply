@@ -75,6 +75,7 @@
   --iso-mute: #66707c;
   --iso-line: #d6cfbf;
   --iso-pipe: #c8321e;
+  --iso-pipe-draw: #111111;
   --iso-dim: #1d5fd1;
   --iso-grid: #e6dfcf;
   --iso-sel: #e8890c;
@@ -236,6 +237,7 @@
   --iso-mute: #8c96a3;
   --iso-line: #2a3a50;
   --iso-pipe: #ff6b52;
+  --iso-pipe-draw: #ece9e0;
   --iso-dim: #6ea8ff;
   --iso-grid: #1a2738;
   --iso-sel: #ffb02e;
